@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Package - EKD Express</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== MENU BAR ===== -->
+  <header>
+    <nav class="navbar">
+      <div class="logo">
+        <img src="EKD/EXD.jpeg" alt="EKD Express Logo">
+      </div>
+      <ul class="menu">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="track.html" class="active">Track</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ===== TRACKING SECTION ===== -->
+  <section class="track-form">
+    <div class="container">
+      <h2>Track Your Shipment</h2>
+      <p>Enter your EKD Tracking Number to see real-time updates</p>
+      
+      <form id="ekdTrackForm">
+        <div class="form-group">
+          <label>Package ID / Tracking Number</label>
+          <input type="text" id="packageID" placeholder="EKD123456789" required>
+        </div>
+        <button type="submit" class="btn-track">Track Package</button>
+      </form>
+
+      <!-- RESULT WILL SHOW HERE -->
+      <div id="trackResult"></div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>© 2026 EKD Express. All Rights Reserved.</p>
+  </footer>
+
+  <!-- SCRIPTS -->
+ <script type="module" src="chat.js"></script>
+  <script type="module" src="firebase.js"></script>
+  <script src="script.js"></script>
+  <script type="module" src="admin-chat.js"></script>
+</body>
+</html>

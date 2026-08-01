@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EKD Express - Fast & Reliable Logistics</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== MENU BAR ===== -->
+  <header>
+    <nav class="navbar">
+      <div class="logo">
+        <img src="EKD/EXD.jpeg" alt="EKD Express Logo">
+      </div>
+      <ul class="menu">
+        <li><a href="index.html" class="active">Home</a></li>
+        <li><a href="track.html">Track</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- ===== HERO / BANNER ===== -->
+  <section class="hero">
+    <img src="EKD/LOGO1.jpeg" alt="EKD Express Banner" class="hero-banner">
+    <div class="hero-text">
+      <h1>Welcome to EKD Express</h1>
+      <p>Your trusted partner for fast, safe, and reliable delivery services worldwide.</p>
+    </div>
+  </section>
+
+  <!-- ===== ABOUT US ===== -->
+  <section class="about">
+    <div class="container">
+      <h2>About EKD Express</h2>
+      <img src="EKD/LOGO2.jpeg" alt="Delivery Team" class="about-img">
+      <p>
+        EKD Express is a leading logistics and courier company committed to connecting people, goods and services
+        across Asia,Europe,America and beyond. Whether you are an individual sending a gift or a business shipping bulk packages, 
+        we guarantee speed, security, and real-time tracking. 
+        <br><br>
+        From Countries to Countries Across continents,from documents, packages to large parcels and cargos - EKD Express delivers with care.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== TRACKING FORM SECTION ===== -->
+<section class="track-form" id="tracking">
+  <div class="container">
+    <h2>Track Your Package</h2>
+    <p>Enter your details below to track your shipment</p>
+    
+    <form id="ekdTrackForm">
+      <div class="form-group">
+        <label>Customer Type *</label>
+        <select id="customerType" required>
+          <option value="">-- Select --</option>
+          <option value="Individual">Individual</option>
+          <option value="Business">Business</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Package ID / Tracking Number *</label>
+        <input type="text" id="packageID" placeholder="EKD123456789" required>
+      </div>
+
+      <div class="form-group">
+        <label>From: Origin Region/City *</label>
+        <input type="text" id="origin" placeholder="e.g. Lagos, Nigeria" required>
+      </div>
+
+      <div class="form-group">
+        <label>To: Destination Region/City *</label>
+        <input type="text" id="destination" placeholder="e.g. London, UK" required>
+      </div>
+
+      <div class="form-group">
+        <label>Package Description</label>
+        <input type="text" id="packageDesc" placeholder="e.g. Documents, Clothes">
+      </div>
+
+      <button type="submit" class="btn-track">Track Now</button>
+    </form>
+  </div>
+</section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <p>© 2026 EKD Express. All Rights Reserved. | Fast Delivery Worldwide</p>
+  </footer>
+
+  <!-- SCRIPTS AT THE BOTTOM -->
+  <script src="firebase.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

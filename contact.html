@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact Us - EKD Express</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="logo"><img src="EKD/EXD.jpeg" alt="EKD Express Logo"></div>
+      <ul class="menu">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="track.html">Track</a></li>
+        <li><a href="contact.html" class="active">Contact</a></li>
+        
+      </ul>
+    </nav>
+  </header>
+
+  <section class="track-form">
+    <div class="container">
+      <h2>Contact EKD Support</h2>
+      <p>Have questions about your package? Chat with us</p>
+      <form id="contactForm">
+        <div class="form-group"><label>Your Name</label><input type="text" id="contactName" required></div>
+        <div class="form-group"><label>Your Email</label><input type="email" id="contactEmail" required></div>
+        <div class="form-group"><label>Package ID</label><input type="text" id="contactPackage" placeholder="EKD123456"></div>
+        <div class="form-group"><label>Message</label><textarea id="contactMessage" required placeholder="Type your message here..."></textarea></div>
+        <button type="submit" class="btn-track">Send Message</button>
+      </form>
+      <div id="contactResult"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p>© 2026 EKD Express. We reply within 24 hours.</p>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("contactForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      const name = document.getElementById("contactName").value;
+      const email = document.getElementById("contactEmail").value;
+      const packageID = document.getElementById("contactPackage").value.toUpperCase();
+      const message = document.getElementById("contactMessage").value;
+      const date = new Date().toLocaleString();
+
+      let msgs = JSON.parse(localStorage.getItem("ekdMessages")) || [];
+      msgs.push({id: Date.now(), name, email, packageID, message, date, read: false});
+      localStorage.setItem("ekdMessages", JSON.stringify(msgs));
+
+      document.getElementById("contactResult").innerHTML = "<p style='color:green; text-align:center; margin-top:15px;'>✅ Message sent! Our admin will reply soon.</p>";
+      this.reset();
+    });
+  </script>
+</body>
+</html>
