@@ -1,221 +1,211 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin - EKD Express</title>
-  <link rel="stylesheet" href="style.css">
-  <style>
-  .admin-box { background:white; padding:30px; border-radius:12px; max-width:800px; margin:40px auto; box-shadow:0 4px 20px rgba(0,0,0,0.1); }
-  .admin-box h2 { color:#0b3d91; text-align:center; }
-  .login-box { max-width:400px; }
-  .update-log { border-left:3px solid #ffcc00; padding:10px; margin:10px 0; background:#fffdf0; border-radius:5px; }
-  .message-box { border:1px solid #ddd; padding:15px; margin:10px 0; border-radius:8px; background:#f8f9fa; }
-  .message-box.unread { border-left:4px solid #0b3d91; }
-   textarea { height:100px; width:100%; }
-  .btn-admin { background:#0b3d91; color:white; width:100%; }
-  .btn-admin:hover { background:#ffcc00; color:#0b3d91; }
-  .btn-logout { background:#dc3545; color:white; float:right; }
-  .tabs { display:flex; gap:10px; margin-bottom:20px; }
-  .tab { padding:10px 20px; background:#eee; border:none; cursor:pointer; border-radius:5px; }
-  .tab.active { background:#0b3d91; color:white; }
-  .tab-content { display:none; }
-  .tab-content.active { display:block; }
-  </style>
-
-<style>
-@media (max-width: 768px) {
-  /* Make chat list full width on phone */
-  #chat-center > div > div:first-child { 
-    width: 100% !important; 
-    display: none; /* hide list when chat open */
-  }
-  #chat-center > div > div:last-child { 
-    width: 100% !important; 
-  }
-  
-  /* Make input area bigger for thumbs */
-  #admin-input, #chat-input { 
-    font-size: 16px !important; /* stops iPhone zoom */
-    padding: 14px !important;
-  }
-  #admin-send, #upload-btn { 
-    padding: 14px 18px !important;
-  }
-  
-  /* Messages wrap better */
-  #admin-messages span, #chat-messages span {
-    max-width: 85% !important;
-  }
-}
-
-/* Prevent zoom on input focus for iPhone */
-input, textarea {
-  font-size: 16px;
-}
-</style>
-
-</head>
-<body>
-  <header>
-    <nav class="navbar">
-      <div class="logo"><img src="EKD/EXD.jpeg" alt="EKD Express Logo"></div>
-      <button class="btn-logout" id="logoutBtn" style="display:none;" onclick="adminLogout()">Logout</button>
-    </nav>
-  </header>
-
-  <div class="container">
-    <!-- LOGIN -->
-    <div id="loginSection" class="admin-box login-box">
-      <h2>Admin Login</h2>
-      <div class="form-group"><label>Username</label><input type="text" id="adminUser" placeholder="kelbelvo"></div>
-      <div class="form-group"><label>Password</label><input type="password" id="adminPass" placeholder="ekd123"></div>
-      <button class="btn-track" onclick="adminLogin()">Login</button>
-      <p id="loginError" style="color:red; text-align:center;"></p>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard | EKD Courier</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="loginBox" class="section login-screen">
+      <div class="container auth-box">
+        <div class="panel-box auth-panel">
+          <div class="section-title left-title">
+            <h2>Admin login</h2>
+            <div class="line"></div>
+          </div>
+          <form id="loginForm" class="panel-form">
+            <input id="email" type="email" placeholder="Admin email" required />
+            <input id="pass" type="password" placeholder="Password" required />
+            <button class="btn-gold" type="submit">Login</button>
+            <p id="loginError" class="error-message"></p>
+          </form>
+        </div>
+      </div>
     </div>
 
-    <!-- DASHBOARD -->
-    <div id="adminDashboard" class="admin-box" style="display:none;">
-      <h2>EKD Admin Dashboard</h2>
+    <div id="dash" class="hidden dashboard-shell">
+      <header class="admin-header">
+        <div class="container admin-header-inner">
+          <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">ADMIN</span></div>
+          <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-expanded="false" aria-controls="adminNav">Menu</button>
+          <nav class="admin-nav" id="adminNav" aria-label="Admin navigation">
+            <a href="#overview">Overview</a>
+            <a href="#shipmentManagement">Shipments</a>
+            <a href="#customerChats">Chats</a>
+            <a href="#websiteContent">Website</a>
+            <a href="#quoteRequests">Quotes</a>
+            <button class="btn-gold small-btn" id="logoutBtn" type="button">Logout</button>
+          </nav>
+        </div>
+      </header>
 
-      <!-- TABS -->
-      <div class="tabs">
-        <button class="tab active" onclick="openTab('trackingTab')">Package Tracking</button>
-        <button class="tab" onclick="openTab('chatTab')">Customer Messages <span id="msgCount" style="background:red; color:white; padding:2px 6px; border-radius:50%; font-size:12px;">0</span></button>
-      </div>
+      <main class="section dashboard-main">
+        <div class="container dashboard-stack">
+          <section class="summary-grid admin-section" id="overview">
+            <div class="summary-card">
+              <h3 id="totalShipments">0</h3>
+              <p>Total shipments</p>
+            </div>
+            <div class="summary-card">
+              <h3 id="activeShipments">0</h3>
+              <p>Active</p>
+            </div>
+            <div class="summary-card">
+              <h3 id="deliveredShipments">0</h3>
+              <p>Delivered</p>
+            </div>
+            <div class="summary-card">
+              <h3 id="unreadMessages">0</h3>
+              <p>Unread chats</p>
+            </div>
+          </section>
 
-      <!-- TAB 1: TRACKING -->
-      <div id="trackingTab" class="tab-content active">
-        <h3>Update Package Location</h3>
-        <div class="form-group"><label>Package ID</label><input type="text" id="adminPackageID" placeholder="EKD123456"></div>
-        <div class="form-group"><label>Sender</label><input type="text" id="adminSender" placeholder="John Doe - Lagos, Nigeria"></div>
-        <div class="form-group"><label>Receiver</label><input type="text" id="adminReceiver" placeholder="Aisha Bello - Abuja, Nigeria"></div>
-        <div class="form-group"><label>New Location / Country</label><input type="text" id="adminLocation" placeholder="e.g. Kotoka Airport, Accra, Ghana"></div>
-        <div class="form-group"><label>Event / Status</label><input type="text" id="adminEvent" placeholder="e.g. Arrived at Destination Hub"></div>
-        <button class="btn-track btn-admin" onclick="updatePackage()">Add Update to Package</button>
-        <div id="adminResult"></div>
+          <section class="panel-box admin-section" id="shipmentManagement">
+            <div class="section-title left-title">
+              <h2 id="shipmentFormTitle">Create shipment</h2>
+              <div class="line"></div>
+            </div>
+            <form id="shipmentForm" class="panel-form">
+              <input type="hidden" id="editingShipmentId" />
+              <div class="field-grid">
+                <input id="customerName" placeholder="Customer name" required />
+                <input id="customerEmail" type="email" placeholder="Customer email" required />
+              </div>
+              <div class="field-grid">
+                <input id="customerPhone" placeholder="Customer phone" required />
+                <input id="shippingFee" type="number" placeholder="Shipping fee" />
+              </div>
+              <div class="field-grid">
+                <input id="shipmentPin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4-digit client PIN" required />
+                <input id="trackingIdDisplay" type="text" placeholder="Tracking ID (generated automatically)" readonly />
+              </div>
+              <div class="field-grid">
+                <input id="origin" placeholder="Origin" required />
+                <input id="destination" placeholder="Destination" required />
+              </div>
+              <div class="field-grid">
+                <input id="currentLocation" placeholder="Current location" />
+                <input id="estimatedDelivery" type="date" />
+              </div>
+              <div class="field-grid">
+                <input id="weight" placeholder="Weight" />
+                <input id="dimensions" placeholder="Dimensions" />
+              </div>
+              <div class="field-grid">
+                <input id="amountPaid" type="number" placeholder="Amount paid" />
+                <select id="paymentStatus">
+                  <option value="Pending">Pending</option>
+                  <option value="Partial">Partial</option>
+                  <option value="Paid">Paid</option>
+                </select>
+              </div>
+              <div class="field-grid">
+                <input id="packageDescription" placeholder="Package description" />
+                <select id="status">
+                  <option value="Shipment created">Shipment created</option>
+                  <option value="Picked up">Picked up</option>
+                  <option value="At transit hub">At transit hub</option>
+                  <option value="In Transit">In Transit</option>
+                  <option value="Out for Delivery">Out for Delivery</option>
+                  <option value="Delivered">Delivered</option>
+                </select>
+              </div>
+              <div class="progress-admin-field">
+                <div class="progress-meta">
+                  <label for="shipmentProgress">Shipment progress</label>
+                  <strong id="shipmentProgressValue">10%</strong>
+                </div>
+                <input id="shipmentProgress" type="range" min="0" max="100" step="1" value="10" />
+              </div>
+              <textarea id="trackingHistoryText" rows="3" placeholder="Tracking note"></textarea>
+              <div class="form-actions">
+                <button class="btn-gold" id="saveShipmentBtn" type="submit">Save shipment</button>
+                <button type="button" class="btn-light" id="resetShipmentForm">Reset</button>
+              </div>
+            </form>
+          </section>
 
-        <h4 style="margin-top:30px;">All Packages</h4>
-        <div id="allPackages"></div>
-      </div>
+          <section class="panel-box admin-section" id="customerChats">
+            <div class="section-title left-title">
+              <h2>Shipments</h2>
+              <div class="line"></div>
+            </div>
+            <div class="toolbar-row">
+              <input id="shipmentSearch" placeholder="Search by tracking ID or customer name" />
+              <select id="shipmentFilter">
+                <option value="all">All statuses</option>
+                <option value="Shipment created">Shipment created</option>
+                <option value="Picked up">Picked up</option>
+                <option value="At transit hub">At transit hub</option>
+                <option value="In Transit">In Transit</option>
+                <option value="Out for Delivery">Out for Delivery</option>
+                <option value="Delivered">Delivered</option>
+              </select>
+            </div>
+            <div id="shipList" class="list-stack"></div>
+          </section>
 
-      <!-- TAB 2: CHAT -->
-      <div id="chatTab" class="tab-content">
-        <h3>Customer Messages</h3>
-        <div id="customerMessages">No messages yet</div>
-      </div>
+          <section class="panel-box admin-section" id="websiteContent">
+            <div class="section-title left-title">
+              <h2>Customer chats</h2>
+              <div class="line"></div>
+            </div>
+            <div id="chatList" class="list-stack" style="margin-bottom:18px;"></div>
+            <div id="chatPanel" class="chat-panel chat-full-page hidden">
+              <div class="chat-header chat-contact-header">
+                <div>
+                  <p class="chat-kicker">Customer support</p>
+                  <h3 id="chatTitle">Chat</h3>
+                  <p class="presence-line"><span id="adminPresenceDot" class="presence-dot offline"></span><span id="adminPresenceText">Customer is offline</span><span id="adminTypingText" class="typing-text"></span></p>
+                </div>
+                <span id="adminUnreadBadge" class="notification-badge hidden">0 unread</span>
+                <button type="button" class="btn-light small-btn" id="deleteChatBtn">Delete chat</button>
+              </div>
+              <div id="chatMessages" class="chat-box"></div>
+              <div class="chat-compose">
+                <label class="image-upload btn-light" for="adminImageInput">Add image</label>
+                <input id="adminImageInput" type="file" accept="image/*" hidden />
+                <input id="adminMsg" placeholder="Write message to customer" />
+                <button class="btn-gold" id="replyBtn" type="button">Send</button>
+              </div>
+              <div id="adminImagePreview" class="image-preview hidden"></div>
+            </div>
+          </section>
 
+          <section class="panel-box admin-section" id="quoteRequests">
+            <div class="section-title left-title">
+              <h2>Website content</h2>
+              <div class="line"></div>
+            </div>
+            <form id="contentForm" class="panel-form">
+              <div class="field-grid">
+                <input id="contentHeadline" placeholder="Hero headline" />
+                <input id="contentPhone" placeholder="Phone number" />
+              </div>
+              <div class="field-grid">
+                <input id="contentEmail" placeholder="Email address" />
+                <input id="contentAddress" placeholder="Business address" />
+              </div>
+              <textarea id="contentAbout" rows="4" placeholder="About EKD text"></textarea>
+              <textarea id="contentFooter" rows="3" placeholder="Footer text"></textarea>
+              <button class="btn-gold" type="submit">Save website content</button>
+            </form>
+          </section>
+
+          <section class="panel-box">
+            <div class="section-title left-title">
+              <h2>Quote requests</h2>
+              <div class="line"></div>
+            </div>
+            <div id="quoteList" class="list-stack"></div>
+          </section>
+        </div>
+      </main>
     </div>
-  </div>
 
-  <button id="open-chat-center" style="background:#d32f2f;color:white;padding:12px 20px;border:none;border-radius:8px;font-size:16px;cursor:pointer;margin-top:20px;">
-  💬 Chat Center <span id="chat-notif" style="background:yellow;color:black;padding:2px 8px;border-radius:10px;font-size:12px;display:none;">0</span>
-</button>
-
-  <script>
-    const ADMIN_USER = "kelbelvo";
-    const ADMIN_PASS = "ekd123";
-
-    // Check if already logged in
-    if(sessionStorage.getItem("ekdAdmin") === "true") {
-      showDashboard();
-    }
-
-    function adminLogin() {
-      const user = document.getElementById("adminUser").value;
-      const pass = document.getElementById("adminPass").value;
-      if(user === ADMIN_USER && pass === ADMIN_PASS) {
-        sessionStorage.setItem("ekdAdmin", "true");
-        showDashboard();
-      } else {
-        document.getElementById("loginError").innerText = "Wrong Username or Password";
-      }
-    }
-
-    function adminLogout() {
-      sessionStorage.removeItem("ekdAdmin");
-      location.reload();
-    }
-
-    function showDashboard() {
-      document.getElementById("loginSection").style.display = "none";
-      document.getElementById("adminDashboard").style.display = "block";
-      document.getElementById("logoutBtn").style.display = "block";
-      loadPackages();
-      loadMessages();
-    }
-
-    function openTab(tabId) {
-      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      event.target.classList.add('active');
-    }
-
-    function updatePackage() {
-      const id = document.getElementById("adminPackageID").value.toUpperCase();
-      const sender = document.getElementById("adminSender").value;
-      const receiver = document.getElementById("adminReceiver").value;
-      const loc = document.getElementById("adminLocation").value;
-      const event = document.getElementById("adminEvent").value;
-      const date = new Date().toLocaleString();
-
-      if(!id ||!loc ||!event) { alert("Package ID, Location and Event are required"); return; }
-
-      let packages = JSON.parse(localStorage.getItem("ekdPackages")) || {};
-      if(!packages[id]) packages[id] = { id:id, sender:sender, receiver:receiver, history:[] };
-
-      packages[id].sender = sender || packages[id].sender;
-      packages[id].receiver = receiver || packages[id].receiver;
-      packages[id].history.unshift({date, location:loc, event}); // add to top
-      packages[id].status = event;
-
-      localStorage.setItem("ekdPackages", JSON.stringify(packages));
-      document.getElementById("adminResult").innerHTML = `<p style="color:green;">✅ Update added for ${id}</p>`;
-      loadPackages();
-      // clear inputs
-      document.getElementById("adminLocation").value = "";
-      document.getElementById("adminEvent").value = "";
-    }
-
-    function loadPackages() {
-      let packages = JSON.parse(localStorage.getItem("ekdPackages")) || {};
-      const box = document.getElementById("allPackages");
-      if(Object.keys(packages).length === 0) { box.innerHTML = "No packages yet"; return; }
-
-      box.innerHTML = Object.keys(packages).map(id => `
-        <div class="update-log">
-          <b>${id}</b> - Status: ${packages[id].status || 'N/A'}<br>
-          <small>Last Update: ${packages[id].history[0]?.location}</small>
-        </div>
-      `).join("");
-    }
-
-    function loadMessages() {
-      let msgs = JSON.parse(localStorage.getItem("ekdMessages")) || [];
-      const box = document.getElementById("customerMessages");
-      document.getElementById("msgCount").innerText = msgs.length;
-      if(msgs.length === 0) { box.innerHTML = "No messages yet"; return; }
-
-      box.innerHTML = msgs.reverse().map((m, i) => `
-        <div class="message-box unread">
-          <b>From:</b> ${m.name} <br>
-          <b>Email:</b> ${m.email} <br>
-          <b>Message:</b> ${m.message} <br>
-          <small>${m.date}</small> <br>
-          <button onclick="deleteMsg(${i})" style="background:red; color:white; border:none; padding:5px 10px; margin-top:5px; cursor:pointer;">Delete</button>
-        </div>
-      `).join("");
-    }
-
-    function deleteMsg(index) {
-      let msgs = JSON.parse(localStorage.getItem("ekdMessages")) || [];
-      msgs.splice(msgs.length - 1 - index, 1); // because we reversed
-      localStorage.setItem("ekdMessages", JSON.stringify(msgs));
-      loadMessages();
-    }
-    
-  </script>
-  <script type="module" src="admin-chat.js"></script>
-</body>
+    <script src="storage.js"></script>
+    <script src="admin.js"></script>
+  </body>
 </html>

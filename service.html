@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Services | EKD Courier</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header>
+      <div class="header-top">
+        <div class="container">24/7 Support: <span id="headerPhone">+1(617) 528-8960</span> | <span id="headerEmail">info@ekdcourier.com</span></div>
+      </div>
+      <div class="header-main container">
+        <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">EKD Courier</span></div>
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+          
+        </nav>
+      </div>
+    </header>
+
+    <section class="section page-hero-small">
+      <div class="container">
+        <div class="page-banner">
+          <h1>Our services</h1>
+          <p>Flexible delivery and logistics support for homes, businesses, and growing teams.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div id="servicesGrid" class="services-grid"></div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="container footer-grid">
+        <div>
+          <div class="logo footer-logo"><span class="logo-mark">EKD</span><span class="logo-name">EKD Courier</span></div>
+          <p>Reliable delivery, transparent tracking, and personal support for every shipment.</p>
+        </div>
+        <div>
+          <h3>Quick links</h3>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+        </div>
+        <div>
+          <h3>Contact</h3>
+          <p>+1(617) 528-8960</p>
+          <p>info@ekdcourier.com</p>
+          <p>1450 Commonwealth Ave, Boston, MA 02134, USA</p>
+        </div>
+      </div>
+      <div class="copyright">© 2026 EKD Courier. All rights reserved.</div>
+    </footer>
+
+    <script src="storage.js"></script>
+    <script>
+      (function () {
+        const content = window.ekdStorage.getContent();
+        const grid = document.getElementById('servicesGrid');
+        grid.innerHTML = (content.services || []).map(function (service) {
+          return `
+            <article class="service-card">
+              <img src="${service.image}" alt="${service.title}" />
+              <div class="service-card-content">
+                <h3>${service.title}</h3>
+                <p>${service.description}</p>
+                <span class="service-price">${service.price || 'Custom quote'}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      })();
+    </script>
+  </body>
+</html>

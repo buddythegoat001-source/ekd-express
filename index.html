@@ -1,99 +1,177 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EKD Express - Fast & Reliable Logistics</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-  <!-- ===== MENU BAR ===== -->
-  <header>
-    <nav class="navbar">
-      <div class="logo">
-        <img src="EKD/EXD.jpeg" alt="EKD Express Logo">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EKD Courier</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header>
+      <div class="header-top">
+        <div class="container">24/7 Support: <span id="headerPhone">+1(617) 528-8960</span> | <span id="headerEmail">info@ekdcourier.com</span></div>
       </div>
-      <ul class="menu">
-        <li><a href="index.html" class="active">Home</a></li>
-        <li><a href="track.html">Track</a></li>
-        <li><a href="contact.html">Contact</a></li>
-      </ul>
-    </nav>
-  </header>
-
-  <!-- ===== HERO / BANNER ===== -->
-  <section class="hero">
-    <img src="EKD/LOGO1.jpeg" alt="EKD Express Banner" class="hero-banner">
-    <div class="hero-text">
-      <h1>Welcome to EKD Express</h1>
-      <p>Your trusted partner for fast, safe, and reliable delivery services worldwide.</p>
-    </div>
-  </section>
-
-  <!-- ===== ABOUT US ===== -->
-  <section class="about">
-    <div class="container">
-      <h2>About EKD Express</h2>
-      <img src="EKD/LOGO2.jpeg" alt="Delivery Team" class="about-img">
-      <p>
-        EKD Express is a leading logistics and courier company committed to connecting people, goods and services
-        across Asia,Europe,America and beyond. Whether you are an individual sending a gift or a business shipping bulk packages, 
-        we guarantee speed, security, and real-time tracking. 
-        <br><br>
-        From Countries to Countries Across continents,from documents, packages to large parcels and cargos - EKD Express delivers with care.
-      </p>
-    </div>
-  </section>
-
-  <!-- ===== TRACKING FORM SECTION ===== -->
-<section class="track-form" id="tracking">
-  <div class="container">
-    <h2>Track Your Package</h2>
-    <p>Enter your details below to track your shipment</p>
-    
-    <form id="ekdTrackForm">
-      <div class="form-group">
-        <label>Customer Type *</label>
-        <select id="customerType" required>
-          <option value="">-- Select --</option>
-          <option value="Individual">Individual</option>
-          <option value="Business">Business</option>
-        </select>
+      <div class="header-main container">
+        <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name" id="brandName">EKD Courier</span></div>
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+          
+        </nav>
       </div>
+    </header>
 
-      <div class="form-group">
-        <label>Package ID / Tracking Number *</label>
-        <input type="text" id="packageID" placeholder="EKD123456789" required>
+    <section class="hero" id="heroImage">
+      <div class="container hero-inner">
+        <div class="hero-content">
+          <span class="eyebrow">Trusted parcel logistics</span>
+          <h1 id="heroHeading">Reliable courier support for people and businesses.</h1>
+          <p id="heroText">Fast pickups, real tracking, and dependable delivery from door to door.</p>
+          <div class="hero-actions">
+            <button class="btn-gold" onclick="window.location.href='track.html'">Track Shipment</button>
+            <button class="btn-light" onclick="window.location.href='contact.html'">Get a Quote</button>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="form-group">
-        <label>From: Origin Region/City *</label>
-        <input type="text" id="origin" placeholder="e.g. Lagos, Nigeria" required>
+    <section class="track-strip">
+      <div class="container track-panel">
+        <h2>Track your shipment</h2>
+        <div class="track-form row-group">
+          <input id="homeID" placeholder="Enter Tracking ID" />
+          <input id="homePIN" placeholder="4-digit PIN" maxlength="4" />
+          <button class="btn-gold" id="homeTrack">Track now</button>
+        </div>
       </div>
+    </section>
 
-      <div class="form-group">
-        <label>To: Destination Region/City *</label>
-        <input type="text" id="destination" placeholder="e.g. London, UK" required>
+    <section class="section">
+      <div class="container">
+        <div class="section-title">
+          <h2>Why choose EKD Courier?</h2>
+          <div class="line"></div>
+        </div>
+        <div class="benefits-grid">
+          <div class="info-card">
+            <h3>Clear tracking</h3>
+            <p>Customers always know where their package is and when it is expected.</p>
+          </div>
+          <div class="info-card">
+            <h3>Responsive support</h3>
+            <p>Our team stays available to answer updates and delivery questions quickly.</p>
+          </div>
+          <div class="info-card">
+            <h3>Secure handling</h3>
+            <p>Every package is recorded, verified, and managed with care from pickup to delivery.</p>
+          </div>
+        </div>
       </div>
+    </section>
 
-      <div class="form-group">
-        <label>Package Description</label>
-        <input type="text" id="packageDesc" placeholder="e.g. Documents, Clothes">
+    <section class="section section-gray">
+      <div class="container about-layout">
+        <div class="about-photo">
+          <img id="aboutImage" src="https://images.unsplash.com/photo-1553413077-190dd305871c?auto=format&fit=crop&w=1200&q=80" alt="About EKD Courier" />
+        </div>
+        <div class="about-copy">
+          <div class="section-title left-title">
+            <h2>About EKD Courier</h2>
+            <div class="line"></div>
+          </div>
+          <p id="aboutText">EKD Courier helps families, shops, and businesses move parcels safely and on time with transparent tracking and friendly support.</p>
+          <button class="btn-gold" onclick="window.location.href='service.html'">Explore services</button>
+        </div>
       </div>
+    </section>
 
-      <button type="submit" class="btn-track">Track Now</button>
-    </form>
-  </div>
-</section>
+    <section class="section">
+      <div class="container">
+        <div class="section-title">
+          <h2>Our services</h2>
+          <div class="line"></div>
+        </div>
+        <div id="servicesGrid" class="services-grid"></div>
+      </div>
+    </section>
 
-  <!-- ===== FOOTER ===== -->
-  <footer>
-    <p>© 2026 EKD Express. All Rights Reserved. | Fast Delivery Worldwide</p>
-  </footer>
+    <section class="section section-gray">
+      <div class="container">
+        <div class="section-title">
+          <h2>How it works</h2>
+          <div class="line"></div>
+        </div>
+        <div class="steps-grid">
+          <div class="step-card"><span>1</span><h3>Request a quote</h3><p>Tell us where the parcel is coming from and going to.</p></div>
+          <div class="step-card"><span>2</span><h3>Book shipment</h3><p>Confirm the service and delivery details with our team.</p></div>
+          <div class="step-card"><span>3</span><h3>Pickup</h3><p>We arrange a smooth collection or handoff process.</p></div>
+          <div class="step-card"><span>4</span><h3>Tracking updates</h3><p>Admins update shipment status and current location in real time.</p></div>
+          <div class="step-card"><span>5</span><h3>Delivery</h3><p>We complete the final handoff and confirm successful delivery.</p></div>
+        </div>
+      </div>
+    </section>
 
-  <!-- SCRIPTS AT THE BOTTOM -->
-  <script src="firebase.js"></script>
-  <script src="script.js"></script>
-</body>
+    <section class="section">
+      <div class="container quote-layout">
+        <div>
+          <div class="section-title left-title">
+            <h2>Get a quote</h2>
+            <div class="line"></div>
+          </div>
+          <p class="quote-copy">Share your parcel details and we will respond with the best delivery option for your needs.</p>
+        </div>
+        <form id="quoteForm" class="panel-form">
+          <div class="field-grid">
+            <input id="quoteOrigin" placeholder="Origin" required />
+            <input id="quoteDestination" placeholder="Destination" required />
+          </div>
+          <div class="field-grid">
+            <input id="quoteWeight" placeholder="Weight" />
+            <input id="quoteDimensions" placeholder="Dimensions" />
+          </div>
+          <input id="quoteName" placeholder="Your name" required />
+          <input id="quoteEmail" type="email" placeholder="Email address" required />
+          <textarea id="quoteDescription" rows="4" placeholder="Package description" required></textarea>
+          <textarea id="quoteNotes" rows="3" placeholder="Additional notes"></textarea>
+          <button class="btn-gold" type="submit">Request quote</button>
+          <p id="quoteStatus" class="form-success"></p>
+        </form>
+      </div>
+    </section>
+
+    <footer>
+      <div class="container footer-grid">
+        <div>
+          <div class="logo footer-logo"><span class="logo-mark">EKD</span><span class="logo-name" id="brandNameFooter">EKD Courier</span></div>
+          <p id="footerText">Reliable delivery, transparent tracking, and personal support for every shipment.</p>
+        </div>
+        <div>
+          <h3>Quick links</h3>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+        </div>
+        <div>
+          <h3>Contact</h3>
+          <p id="footerPhone">+1(617) 528-8960</p>
+          <p id="footerEmail">info@ekdcourier.com</p>
+          <p id="footerAddress">1450 Commonwealth Ave, Boston, MA 02134, USA</p>
+        </div>
+        <div>
+          <h3>Follow us</h3>
+          <a href="#">Facebook</a>
+          <a href="#">Instagram</a>
+          <a href="#">X / Twitter</a>
+        </div>
+      </div>
+      <div class="copyright">© 2026 EKD Courier. All rights reserved.</div>
+    </footer>
+
+    <script src="storage.js"></script>
+    <script src="index.js"></script>
+  </body>
 </html>

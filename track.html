@@ -1,55 +1,129 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Track Package - EKD Express</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-
-  <!-- ===== MENU BAR ===== -->
-  <header>
-    <nav class="navbar">
-      <div class="logo">
-        <img src="EKD/EXD.jpeg" alt="EKD Express Logo">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Track Shipment | EKD Courier</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header>
+      <div class="header-top">
+        <div class="container">24/7 Support: +1(617) 528-8960 | info@ekdcourier.com</div>
       </div>
-      <ul class="menu">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="track.html" class="active">Track</a></li>
-        <li><a href="contact.html">Contact</a></li>
-      </ul>
-    </nav>
-  </header>
+      <div class="header-main container">
+        <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">EKD Courier</span></div>
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+          
+        </nav>
+      </div>
+    </header>
 
-  <!-- ===== TRACKING SECTION ===== -->
-  <section class="track-form">
-    <div class="container">
-      <h2>Track Your Shipment</h2>
-      <p>Enter your EKD Tracking Number to see real-time updates</p>
-      
-      <form id="ekdTrackForm">
-        <div class="form-group">
-          <label>Package ID / Tracking Number</label>
-          <input type="text" id="packageID" placeholder="EKD123456789" required>
+    <section class="section page-hero-small">
+      <div class="container">
+        <div class="page-banner small-banner">
+          <h1>Track your shipment</h1>
+          <p>Enter your tracking ID and private PIN to view your parcel details.</p>
         </div>
-        <button type="submit" class="btn-track">Track Package</button>
-      </form>
+      </div>
+    </section>
 
-      <!-- RESULT WILL SHOW HERE -->
-      <div id="trackResult"></div>
-    </div>
-  </section>
+    <section class="section">
+      <div class="container track-shell">
+        <div class="panel-box tracking-box">
+          <h2>Tracking access</h2>
+          <div class="field-grid single-column">
+            <input id="trackID" placeholder="Tracking ID" />
+            <input id="trackPIN" placeholder="4-digit PIN" maxlength="4" />
+          </div>
+          <button class="btn-gold" id="trackBtn">Check shipment</button>
+          <p class="error-message" id="error"> </p>
+        </div>
 
-  <!-- ===== FOOTER ===== -->
-  <footer>
-    <p>© 2026 EKD Express. All Rights Reserved.</p>
-  </footer>
+        <div id="resultBox" class="panel-box result-box hidden">
+          <div class="result-header">
+            <div>
+              <span class="eyebrow">Shipment</span>
+              <h2 id="trackingIdValue">-</h2>
+            </div>
+            <span id="statusPill" class="status-pill">Pending</span>
+          </div>
 
-  <!-- SCRIPTS -->
- <script type="module" src="chat.js"></script>
-  <script type="module" src="firebase.js"></script>
-  <script src="script.js"></script>
-  <script type="module" src="admin-chat.js"></script>
-</body>
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span>Progress</span>
+              <strong id="progressText">0%</strong>
+            </div>
+            <div class="progress-bar">
+              <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <div class="progress-stages" aria-label="Shipment stages">
+              <span data-progress-stage="10">Created</span>
+              <span data-progress-stage="25">Picked up</span>
+              <span data-progress-stage="40">Hub</span>
+              <span data-progress-stage="60">In transit</span>
+              <span data-progress-stage="85">Out for delivery</span>
+              <span data-progress-stage="100">Delivered</span>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div><strong>Customer</strong><span id="customerName">-</span></div>
+            <div><strong>Origin</strong><span id="originText">-</span></div>
+            <div><strong>Destination</strong><span id="destinationText">-</span></div>
+            <div><strong>Current location</strong><span id="currentLocationText">-</span></div>
+            <div><strong>Package</strong><span id="packageText">-</span></div>
+            <div><strong>Estimated delivery</strong><span id="etaText">-</span></div>
+            <div><strong>Payment status</strong><span id="paymentText">-</span></div>
+            <div><strong>Shipping fee</strong><span id="feeText">-</span></div>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn-gold" id="chatBtn">Chat with EKD</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-gray">
+      <div class="container">
+        <div class="section-title">
+          <h2>Tracking history</h2>
+          <div class="line"></div>
+        </div>
+        <div id="timeline" class="timeline"></div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="container footer-grid">
+        <div>
+          <div class="logo footer-logo"><span class="logo-mark">EKD</span><span class="logo-name">EKD Courier</span></div>
+          <p>Reliable delivery, transparent tracking, and personal support for every shipment.</p>
+        </div>
+        <div>
+          <h3>Quick links</h3>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+        </div>
+        <div>
+          <h3>Contact</h3>
+          <p>+1(617) 528-8960</p>
+          <p>info@ekdcourier.com</p>
+          <p>1450 Commonwealth Ave, Boston, MA 02134, USA</p>
+        </div>
+      </div>
+      <div class="copyright">© 2026 EKD Courier. All rights reserved.</div>
+    </footer>
+
+    <script src="storage.js"></script>
+    <script src="track.js"></script>
+  </body>
 </html>

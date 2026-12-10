@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chat with EKD</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="chat-page">
+    <header class="chat-topbar">
+      <div class="header-main container">
+        <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">Courier</span></div>
+        <button class="btn-light" onclick="window.location.href='track.html'">Back to tracking</button>
+      </div>
+    </header>
+
+    <main class="chat-workspace">
+      <div class="container chat-shell">
+        <div class="panel-box chat-panel-box chat-full-page">
+          <div class="chat-header chat-contact-header">
+            <div>
+              <p class="chat-kicker">EKD support</p>
+              <h1>Shipment chat: <span id="chatID">-</span></h1>
+              <p class="presence-line"><span id="presenceDot" class="presence-dot offline"></span><span id="presenceText">EKD is offline</span><span id="typingText" class="typing-text"></span></p>
+            </div>
+            <span id="unreadBadge" class="notification-badge hidden">0 unread</span>
+          </div>
+          <div id="chatMessages" class="chat-box"></div>
+          <div class="chat-compose">
+            <label class="image-upload btn-light" for="imageInput">Add image</label>
+            <input id="imageInput" type="file" accept="image/*" hidden />
+            <input id="msgInput" placeholder="Type your message..." autocomplete="off" />
+            <button class="btn-gold" id="sendBtn" type="button">Send</button>
+          </div>
+          <div id="imagePreview" class="image-preview hidden"></div>
+        </div>
+      </div>
+    </main>
+
+    <script src="storage.js"></script>
+    <script src="chat.js"></script>
+  </body>
+</html>

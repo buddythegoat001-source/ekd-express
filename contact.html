@@ -1,60 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Contact Us - EKD Express</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <header>
-    <nav class="navbar">
-      <div class="logo"><img src="EKD/EXD.jpeg" alt="EKD Express Logo"></div>
-      <ul class="menu">
-        <li><a href="index.html">Home</a></li>
-        <li><a href="track.html">Track</a></li>
-        <li><a href="contact.html" class="active">Contact</a></li>
-        
-      </ul>
-    </nav>
-  </header>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contact | EKD Courier</title>
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header>
+      <div class="header-top">
+        <div class="container">24/7 Support: +1(617) 528-8960 | info@ekdcourier.com</div>
+      </div>
+      <div class="header-main container">
+        <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">EKD Courier</span></div>
+        <nav>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+          
+        </nav>
+      </div>
+    </header>
 
-  <section class="track-form">
-    <div class="container">
-      <h2>Contact EKD Support</h2>
-      <p>Have questions about your package? Chat with us</p>
-      <form id="contactForm">
-        <div class="form-group"><label>Your Name</label><input type="text" id="contactName" required></div>
-        <div class="form-group"><label>Your Email</label><input type="email" id="contactEmail" required></div>
-        <div class="form-group"><label>Package ID</label><input type="text" id="contactPackage" placeholder="EKD123456"></div>
-        <div class="form-group"><label>Message</label><textarea id="contactMessage" required placeholder="Type your message here..."></textarea></div>
-        <button type="submit" class="btn-track">Send Message</button>
-      </form>
-      <div id="contactResult"></div>
-    </div>
-  </section>
+    <section class="section page-hero-small">
+      <div class="container">
+        <div class="page-banner">
+          <h1>Contact EKD</h1>
+          <p>We are here to help with tracking, shipping, quotes, and support.</p>
+        </div>
+      </div>
+    </section>
 
-  <footer>
-    <div class="container">
-      <p>© 2026 EKD Express. We reply within 24 hours.</p>
-    </div>
-  </footer>
+    <section class="section">
+      <div class="container contact-layout">
+        <div class="panel-box">
+          <div class="section-title left-title">
+            <h2>Send us a message</h2>
+            <div class="line"></div>
+          </div>
+          <form id="contactForm" class="panel-form">
+            <div class="field-grid">
+              <input id="name" placeholder="Your name" required />
+              <input id="email" type="email" placeholder="Email address" required />
+            </div>
+            <div class="field-grid">
+              <input id="phone" placeholder="Phone number" />
+              <input id="subject" placeholder="Subject" required />
+            </div>
+            <textarea id="message" rows="5" placeholder="Your message" required></textarea>
+            <button class="btn-gold" type="submit">Send message</button>
+            <p id="status" class="form-success"></p>
+          </form>
+        </div>
 
-  <script>
-    document.getElementById("contactForm").addEventListener("submit", function(e){
-      e.preventDefault();
-      const name = document.getElementById("contactName").value;
-      const email = document.getElementById("contactEmail").value;
-      const packageID = document.getElementById("contactPackage").value.toUpperCase();
-      const message = document.getElementById("contactMessage").value;
-      const date = new Date().toLocaleString();
+        <div class="panel-box">
+          <div class="section-title left-title">
+            <h2>Contact information</h2>
+            <div class="line"></div>
+          </div>
+          <div class="contact-list">
+            <p><strong>Address:</strong><br />1450 Commonwealth Ave, Boston, MA 02134, USA</p>
+            <p><strong>Email:</strong><br />info@ekdcourier.com</p>
+            <p><strong>Phone:</strong><br />+1(617) 528-8960</p>
+            <p><strong>Hours:</strong><br />Mon - Sun: 24/7 support</p>
+          </div>
+          <img class="contact-photo" src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80" alt="EKD warehouse" />
+        </div>
+      </div>
+    </section>
 
-      let msgs = JSON.parse(localStorage.getItem("ekdMessages")) || [];
-      msgs.push({id: Date.now(), name, email, packageID, message, date, read: false});
-      localStorage.setItem("ekdMessages", JSON.stringify(msgs));
+    <footer>
+      <div class="container footer-grid">
+        <div>
+          <div class="logo footer-logo"><span class="logo-mark">EKD</span><span class="logo-name">EKD Courier</span></div>
+          <p>Reliable delivery, transparent tracking, and personal support for every shipment.</p>
+        </div>
+        <div>
+          <h3>Quick links</h3>
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+        </div>
+        <div>
+          <h3>Contact</h3>
+          <p>+1(617) 528-8960</p>
+          <p>info@ekdcourier.com</p>
+          <p>1450 Commonwealth Ave, Boston, MA 02134, USA</p>
+        </div>
+      </div>
+      <div class="copyright">© 2026 EKD Courier. All rights reserved.</div>
+    </footer>
 
-      document.getElementById("contactResult").innerHTML = "<p style='color:green; text-align:center; margin-top:15px;'>✅ Message sent! Our admin will reply soon.</p>";
-      this.reset();
-    });
-  </script>
-</body>
+    <script src="storage.js"></script>
+    <script src="contact.js"></script>
+  </body>
 </html>
