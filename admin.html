@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Dashboard | EKD Courier</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
@@ -256,7 +257,7 @@
               </div>
               <textarea id="contentAbout" rows="4" placeholder="About EKD text"></textarea>
               <textarea id="contentFooter" rows="3" placeholder="Footer text"></textarea>
-              <button class="btn-gold" type="submit">Save website content</button>
+              <button class="btn-gold" id="saveWebsiteBtn" type="submit">Save website content</button>
             </form>
           </section>
 
@@ -271,6 +272,7 @@
       </main>
     </div>
 
+    <script src="api-config.js"></script>
     <script src="storage.js"></script>
     <script src="admin.js"></script>
   </body>

@@ -31,6 +31,11 @@
     chat.accessPin = pin;
     store.chats[id] = chat;
     window.ekdStorage.setStore(store);
+    if (typeof window.ekdStorage.savePublicChatToD1 === 'function') {
+      window.ekdStorage.savePublicChatToD1(id, chat, pin).catch((error) => {
+        console.warn('Chat message could not be saved to D1.', error);
+      });
+    }
   }
 
   function renderMessages(messages) {
@@ -67,18 +72,33 @@
   }
 
   function loadChat() {
-    const store = window.ekdStorage.getStore();
-    const shipment = store.shipments.find((item) => item.trackingId === id);
-    if (!shipment || shipment.pin !== pin) {
-      alert('Access denied.');
-      window.location.href = 'track.html';
-      return;
-    }
-    document.getElementById('chatID').textContent = id;
-    const chat = getChat();
-    renderMessages(chat.messages || []);
-    renderStatus(chat);
-    hasLoadedMessages = true;
+    Promise.all([
+      window.ekdStorage.apiRequest(
+        `/api/shipments/${encodeURIComponent(id)}?pin=${encodeURIComponent(pin)}`
+      ),
+      window.ekdStorage.apiRequest(
+        `/api/chats/${encodeURIComponent(id)}?pin=${encodeURIComponent(pin)}`
+      )
+    ]).then(([shipmentResult, chatResult]) => {
+      document.getElementById('chatID').textContent = id;
+      const chat = chatResult.chat || { messages: [], presence: {}, typing: {} };
+      renderMessages(chat.messages || []);
+      renderStatus(chat);
+      hasLoadedMessages = true;
+    }).catch(() => {
+      const store = window.ekdStorage.getStore();
+      const shipment = store.shipments.find((item) => item.trackingId === id);
+      if (!shipment || shipment.pin !== pin) {
+        alert('Access denied.');
+        window.location.href = 'track.html';
+        return;
+      }
+      document.getElementById('chatID').textContent = id;
+      const chat = getChat();
+      renderMessages(chat.messages || []);
+      renderStatus(chat);
+      hasLoadedMessages = true;
+    });
   }
 
   function updatePresence() {
@@ -143,6 +163,6 @@
     saveChat(chat);
   });
   window.ekdStorage.enablePublicChatSync(id);
-  setInterval(() => { updatePresence(); loadChat(); }, 5000);
+  setInterval(() => { updatePresence(); loadChat(); }, 15000);
   loadChat();
 })();

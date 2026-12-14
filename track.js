@@ -81,7 +81,7 @@
     error.textContent = '';
   }
 
-  function checkShipment() {
+  async function checkShipment() {
     const id = trackID.value.trim();
     const pin = trackPIN.value.trim();
 
@@ -91,7 +91,17 @@
       return;
     }
 
-    const shipment = window.ekdStorage.getShipments().find((item) => item.trackingId === id && item.pin === pin);
+    let shipment = null;
+    try {
+      const result = await window.ekdStorage.apiRequest(
+        `/api/shipments/${encodeURIComponent(id)}?pin=${encodeURIComponent(pin)}`
+      );
+      shipment = result.shipment;
+    } catch (apiError) {
+      shipment = window.ekdStorage.getShipments().find(
+        (item) => item.trackingId === id && item.pin === pin
+      );
+    }
     if (!shipment) {
       error.textContent = 'Invalid tracking ID or PIN.';
       resultBox.classList.add('hidden');
@@ -103,7 +113,7 @@
 
   document.getElementById('trackBtn').addEventListener('click', function () {
     const id = trackID.value.trim();
-    if (id) window.ekdStorage.enablePublicShipmentSync(id);
+    if (id) window.ekdStorage.enablePublicShipmentSync(id, trackPIN.value);
     checkShipment();
   });
   chatBtn.addEventListener('click', function () {
@@ -124,7 +134,7 @@
 
   if (params.get('id')) {
     trackID.value = params.get('id');
-    window.ekdStorage.enablePublicShipmentSync(params.get('id'));
+    window.ekdStorage.enablePublicShipmentSync(params.get('id'), params.get('pin') || '');
     trackPIN.value = params.get('pin') || '';
     checkShipment();
   }

@@ -6,9 +6,9 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Create this document after creating the admin in Firebase Authentication.
     function isAdmin() {
       return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
@@ -23,22 +23,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    match /trackingUpdates/{updateId} {
-      allow read, write: if isAdmin();
-      allow read: if false;
-    }
-
-    match /messages/{messageId} {
-      allow read, write: if isAdmin();
-      allow read, write: if false;
-    }
-
     match /chats/{chatId} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
       allow get: if exists(/databases/$(database)/documents/shipments/$(chatId));
       allow create, update: if exists(/databases/$(database)/documents/shipments/$(chatId))
         && request.resource.data.accessPin
         == get(/databases/$(database)/documents/shipments/$(chatId)).data.pin;
+      allow delete: if isAdmin();
     }
 
     match /websiteContent/{contentId} {
@@ -51,6 +42,7 @@ service cloud.firestore {
       allow create: if exists(/databases/$(database)/documents/shipments/$(request.resource.data.trackingId))
         && request.resource.data.pin
         == get(/databases/$(database)/documents/shipments/$(request.resource.data.trackingId)).data.pin;
+      allow update, delete: if isAdmin();
     }
 
     match /quotes/{quoteId} {
@@ -61,6 +53,14 @@ service cloud.firestore {
     match /contacts/{contactId} {
       allow create: if true;
       allow read, update, delete: if isAdmin();
+    }
+
+    match /trackingUpdates/{updateId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read, write: if isAdmin();
     }
   }
 }

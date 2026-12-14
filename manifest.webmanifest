@@ -1,0 +1,9 @@
+{
+  "name": "EKD Courier",
+  "short_name": "EKD",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d4a437",
+  "icons": []
+}

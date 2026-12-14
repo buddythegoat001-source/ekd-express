@@ -8,6 +8,26 @@
   let firebaseApi = null;
   let firebaseUnsubscribers = [];
   let publicChatDocumentId = null;
+  let apiPollTimer = null;
+
+  async function apiRequest(path, options = {}) {
+    const base = window.EKD_API_BASE || 'https://ekd-api.buddythegoat001.workers.dev';
+    const headers = { 'Content-Type': 'application/json' };
+    if (options.authToken) headers.Authorization = `Bearer ${options.authToken}`;
+
+    const response = await fetch(base + path, {
+      method: options.method || 'GET',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      cache: 'no-store'
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || `API request failed (${response.status})`);
+    }
+    return data;
+  }
   let trackingViewsLoaded = false;
 
   const defaultContent = {
@@ -177,42 +197,81 @@
     }
   }
 
-  function setStore(data) {
+  function setStore(data, syncCloud = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     window.dispatchEvent(new Event('storage'));
-    if (firebaseSyncActive && !firebaseSyncing) syncStoreToFirebase(data);
     if (!firebaseSyncActive && publicChatDocumentId && data.chats[publicChatDocumentId]) {
       syncPublicChatToFirebase(publicChatDocumentId, data.chats[publicChatDocumentId]);
     }
   }
 
   async function syncPublicChatToFirebase(id, chat) {
-    try {
-      const firebase = await import('./firebase.js');
-      await firebase.setDoc(firebase.doc(firebase.db, 'chats', id), chat);
-    } catch (error) {
-      console.warn('Public chat could not be saved to Firebase.', error);
+    if (!chat.accessPin) return;
+    await apiRequest(`/api/chats/${encodeURIComponent(id)}?pin=${encodeURIComponent(chat.accessPin)}`, {
+      method: 'POST',
+      body: { presence: chat.presence, typing: chat.typing, pin: chat.accessPin }
+    }).catch((error) => console.warn('Public chat could not be saved to D1.', error));
+  }
+
+  async function savePublicChatToD1(id, chat, pin) {
+    const lastMessage = chat.messages && chat.messages.length
+      ? chat.messages[chat.messages.length - 1]
+      : null;
+    await apiRequest(`/api/chats/${encodeURIComponent(id)}?pin=${encodeURIComponent(pin)}`, {
+      method: 'POST',
+      body: {
+        pin,
+        presence: chat.presence,
+        typing: chat.typing,
+        message: lastMessage && lastMessage.sender === 'customer' ? lastMessage : null
+      }
+    });
+  }
+
+  async function saveChatToFirebase(id, chat) {
+    const firebase = await import('./firebase.js');
+    if (!firebase.auth.currentUser) {
+      throw new Error('You must be signed in to update chats.');
     }
+    const token = await firebase.auth.currentUser.getIdToken();
+    const lastMessage = chat.messages && chat.messages.length
+      ? chat.messages[chat.messages.length - 1]
+      : null;
+    await apiRequest(`/api/chats/${encodeURIComponent(id)}?pin=`, {
+      method: 'POST',
+      authToken: token,
+      body: {
+        presence: chat.presence,
+        typing: chat.typing,
+        message: lastMessage && lastMessage.sender === 'admin' ? lastMessage : null
+      }
+    });
   }
 
   async function saveWebsiteContentToFirebase(content) {
-    if (!firebaseApi || !firebaseApi.auth.currentUser) {
+    const firebase = await import('./firebase.js');
+    if (!firebase.auth.currentUser) {
       throw new Error('You must be signed in to update website content.');
     }
-    await firebaseApi.setDoc(firebaseApi.doc(firebaseApi.db, 'websiteContent', 'main'), content);
+    const token = await firebase.auth.currentUser.getIdToken();
+    await apiRequest('/api/content', {
+      method: 'PUT',
+      authToken: token,
+      body: content
+    });
   }
 
   async function permanentlyDeleteChat(id) {
     const store = getStore();
     delete store.chats[id];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    if (firebaseApi && firebaseApi.auth && firebaseApi.auth.currentUser) {
-      try {
-        await firebaseApi.deleteDoc(firebaseApi.doc(firebaseApi.db, 'chats', id));
-      } catch (error) {
-        console.warn('Chat document could not be deleted from Firebase.', error);
-      }
-    }
+    const firebase = await import('./firebase.js');
+    if (!firebase.auth.currentUser) throw new Error('You must be signed in to delete a chat.');
+    const token = await firebase.auth.currentUser.getIdToken();
+    await apiRequest(`/api/admin/chats/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      authToken: token
+    });
   }
 
   async function permanentlyDeleteChatMessage(id, messageIndex) {
@@ -221,13 +280,13 @@
     if (!chat || !Array.isArray(chat.messages) || !chat.messages[messageIndex]) return false;
     chat.messages.splice(messageIndex, 1);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    if (firebaseApi && firebaseApi.auth && firebaseApi.auth.currentUser) {
-      try {
-        await firebaseApi.setDoc(firebaseApi.doc(firebaseApi.db, 'chats', id), chat);
-      } catch (error) {
-        console.warn('Chat message could not be deleted from Firebase.', error);
-      }
-    }
+    const firebase = await import('./firebase.js');
+    if (!firebase.auth.currentUser) throw new Error('You must be signed in to delete a message.');
+    const token = await firebase.auth.currentUser.getIdToken();
+    await apiRequest(`/api/admin/chats/${encodeURIComponent(id)}/messages/${messageIndex}`, {
+      method: 'DELETE',
+      authToken: token
+    });
     return true;
   }
 
@@ -242,6 +301,31 @@
       ...data.contacts.map((item) => setDoc(doc(db, 'contacts', String(item.id)), item))
     ];
     await Promise.allSettled(writes);
+  }
+
+  async function saveShipmentToFirebase(shipment) {
+    const firebase = await import('./firebase.js');
+    if (!firebase.auth.currentUser) {
+      throw new Error('You must be signed in to save a shipment.');
+    }
+    const token = await firebase.auth.currentUser.getIdToken();
+    await apiRequest('/api/admin/shipments', {
+      method: 'POST',
+      authToken: token,
+      body: shipment
+    });
+  }
+
+  async function deleteShipmentFromFirebase(trackingId) {
+    const firebase = await import('./firebase.js');
+    if (!firebase.auth.currentUser) {
+      throw new Error('You must be signed in to delete a shipment.');
+    }
+    const token = await firebase.auth.currentUser.getIdToken();
+    await apiRequest(`/api/shipments/${encodeURIComponent(trackingId)}`, {
+      method: 'DELETE',
+      authToken: token
+    });
   }
 
   function applyFirebaseStore(partial) {
@@ -268,56 +352,34 @@
       firebaseApi = await import('./firebase.js');
       if (!firebaseApi.auth.currentUser) return;
       firebaseSyncActive = true;
-      const { db, collection, doc, getDocs, getDoc, onSnapshot } = firebaseApi;
-      const current = getStore();
-      const [shipmentDocs, chatDocs, quoteDocs, contactDocs, contentDoc] = await Promise.all([
-        getDocs(collection(db, 'shipments')),
-        getDocs(collection(db, 'chats')),
-        getDocs(collection(db, 'quotes')),
-        getDocs(collection(db, 'contacts')),
-        getDoc(doc(db, 'websiteContent', 'main'))
-      ]);
-      const hasCloudData = !shipmentDocs.empty || !chatDocs.empty || !quoteDocs.empty || !contactDocs.empty || contentDoc.exists();
-      if (hasCloudData) {
-        applyFirebaseStore({
-          shipments: shipmentDocs.docs.map((item) => item.data()),
-          chats: Object.fromEntries(chatDocs.docs.map((item) => [item.id, item.data()])),
-          quotes: quoteDocs.docs.map((item) => item.data()),
-          contacts: contactDocs.docs.map((item) => item.data()),
-          content: contentDoc.exists() ? { ...current.content, ...contentDoc.data() } : current.content
-        });
-      } else {
-        await syncStoreToFirebase(current);
+      const token = await firebaseApi.auth.currentUser.getIdToken();
+      const [shipmentsResult, chatsResult, quotesResult, contactsResult, contentResult, activityResult] =
+        await Promise.all([
+          apiRequest('/api/admin/shipments', { authToken: token }),
+          apiRequest('/api/admin/chats', { authToken: token }),
+          apiRequest('/api/admin/quotes', { authToken: token }),
+          apiRequest('/api/admin/contacts', { authToken: token }),
+          apiRequest('/api/content'),
+          apiRequest('/api/admin/tracking-views', { authToken: token })
+        ]);
+
+      applyFirebaseStore({
+        shipments: shipmentsResult.shipments || [],
+        chats: Object.fromEntries(
+          (chatsResult.chats || []).map((chat) => [chat.trackingId, chat])
+        ),
+        quotes: quotesResult.quotes || [],
+        contacts: contactsResult.contacts || [],
+        content: contentResult
+      });
+
+      const latestActivity = (activityResult.trackingViews || [])[0];
+      if (latestActivity) {
+        window.dispatchEvent(new CustomEvent('ekd-tracking-view', {
+          detail: latestActivity,
+          cancelable: false
+        }));
       }
-      firebaseUnsubscribers.push(onSnapshot(collection(db, 'shipments'), (snapshot) => applyFirebaseStore({ shipments: snapshot.docs.map((item) => item.data()) })));
-      firebaseUnsubscribers.push(onSnapshot(collection(db, 'chats'), (snapshot) => applyFirebaseStore({ chats: Object.fromEntries(snapshot.docs.map((item) => [item.id, item.data()])) })));
-      firebaseUnsubscribers.push(onSnapshot(doc(db, 'websiteContent', 'main'), (snapshot) => { if (snapshot.exists()) applyFirebaseStore({ content: { ...getStore().content, ...snapshot.data() } }); }));
-      firebaseUnsubscribers.push(onSnapshot(collection(db, 'quotes'), (snapshot) => applyFirebaseStore({ quotes: snapshot.docs.map((item) => item.data()) })));
-      firebaseUnsubscribers.push(onSnapshot(collection(db, 'contacts'), (snapshot) => applyFirebaseStore({ contacts: snapshot.docs.map((item) => item.data()) })));
-      firebaseUnsubscribers.push(onSnapshot(collection(db, 'trackingViews'), (snapshot) => {
-        const activities = snapshot.docs
-          .map((item) => ({ id: item.id, ...item.data() }))
-          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-
-        if (!trackingViewsLoaded) {
-          trackingViewsLoaded = true;
-          if (activities[0]) {
-            window.dispatchEvent(new CustomEvent('ekd-tracking-view', {
-              detail: { ...activities[0], notify: false },
-              cancelable: false
-            }));
-          }
-          return;
-        }
-
-        const latest = activities[0];
-        if (latest) {
-          window.dispatchEvent(new CustomEvent('ekd-tracking-view', {
-            detail: { ...latest, notify: true },
-            cancelable: false
-          }));
-        }
-      }));
     } catch (error) {
       console.warn('Firebase data sync unavailable; using local cache.', error);
     }
@@ -326,28 +388,43 @@
   async function enablePublicContentSync() {
     if (publicContentSyncActive) return;
     try {
-      const firebase = await import('./firebase.js');
       publicContentSyncActive = true;
-      firebase.onSnapshot(firebase.doc(firebase.db, 'websiteContent', 'main'), (snapshot) => {
-        if (snapshot.exists()) applyFirebaseStore({ content: { ...getStore().content, ...snapshot.data() } });
-      });
+      const refresh = async () => {
+        try {
+          const result = await apiRequest('/api/content');
+          applyFirebaseStore({ content: result });
+        } catch (error) {
+          console.warn('Public D1 content sync unavailable; using local cache.', error);
+        }
+      };
+      await refresh();
+      apiPollTimer = window.setInterval(refresh, 30000);
     } catch (error) {
       console.warn('Public Firebase content is unavailable; using local cache.', error);
     }
   }
 
-  async function enablePublicShipmentSync(id) {
+  async function enablePublicShipmentSync(id, suppliedPin = '') {
     if (!id) return;
     try {
-      const firebase = await import('./firebase.js');
       publicShipmentSyncActive = true;
       if (publicShipmentUnsubscriber) publicShipmentUnsubscriber();
-      publicShipmentUnsubscriber = firebase.onSnapshot(firebase.doc(firebase.db, 'shipments', id), (snapshot) => {
-        const store = getStore();
-        const existing = store.shipments.filter((shipment) => shipment.trackingId !== id);
-        const shipments = snapshot.exists() ? [...existing, snapshot.data()] : existing;
-        applyFirebaseStore({ shipments });
-      });
+      const params = new URLSearchParams(window.location.search);
+      const pin = suppliedPin || params.get('pin') || '';
+      publicShipmentUnsubscriber = () => {};
+      const refresh = async () => {
+        try {
+          const result = await apiRequest(`/api/shipments/${encodeURIComponent(id)}?pin=${encodeURIComponent(pin)}`);
+          const store = getStore();
+          const existing = store.shipments.filter((shipment) => shipment.trackingId !== id);
+          applyFirebaseStore({ shipments: [...existing, result.shipment] });
+        } catch (error) {
+          console.warn('Public D1 shipment sync unavailable; using local cache.', error);
+        }
+      };
+      await refresh();
+      const timer = window.setInterval(refresh, 15000);
+      publicShipmentUnsubscriber = () => window.clearInterval(timer);
     } catch (error) {
       console.warn('Public shipment sync is unavailable; using local cache.', error);
       publicShipmentSyncActive = false;
@@ -358,14 +435,22 @@
     if (!id) return;
     publicChatDocumentId = id;
     try {
-      const firebase = await import('./firebase.js');
-      firebase.onSnapshot(firebase.doc(firebase.db, 'chats', id), (snapshot) => {
-        if (!snapshot.exists()) return;
-        const store = getStore();
-        store.chats[id] = snapshot.data();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-        window.dispatchEvent(new Event('storage'));
-      });
+      const params = new URLSearchParams(window.location.search);
+      const pin = params.get('pin') || '';
+      const refresh = async () => {
+        try {
+          const result = await apiRequest(`/api/chats/${encodeURIComponent(id)}?pin=${encodeURIComponent(pin)}`);
+          const store = getStore();
+          store.chats[id] = result.chat;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+          window.dispatchEvent(new Event('storage'));
+        } catch (error) {
+          console.warn('Public D1 chat sync unavailable; using local cache.', error);
+        }
+      };
+      await refresh();
+      const timer = window.setInterval(refresh, 5000);
+      publicShipmentUnsubscriber = () => window.clearInterval(timer);
     } catch (error) {
       console.warn('Public chat sync is unavailable; using local cache.', error);
     }
@@ -377,15 +462,14 @@
       const lastView = Number(localStorage.getItem(throttleKey) || 0);
       if (Date.now() - lastView < 30000) return;
       localStorage.setItem(throttleKey, String(Date.now()));
-      const firebase = await import('./firebase.js');
-      const activityId =
-        String(shipment.trackingId).replace(/[^a-zA-Z0-9]/g, '') +
-        '-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
-      await firebase.setDoc(firebase.doc(firebase.db, 'trackingViews', activityId), {
+      await apiRequest('/api/tracking-view', {
+        method: 'POST',
+        body: {
         trackingId: shipment.trackingId,
         pin: shipment.pin,
         type: 'tracking_view',
         createdAt: new Date().toISOString()
+        }
       });
     } catch (error) {
       console.warn('Tracking view notification could not be sent.', error);
@@ -402,13 +486,14 @@
   }
 
   window.ekdStorage = {
+    apiRequest,
     getStore,
     setStore,
     getContent: () => getStore().content,
-    setContent: (content) => {
+    setContent: (content, syncCloud = true) => {
       const store = getStore();
       store.content = content;
-      setStore(store);
+      setStore(store, syncCloud);
     },
     getShipments: () => getStore().shipments,
     saveShipments: (shipments) => {
@@ -466,8 +551,12 @@
     enablePublicContentSync,
     enablePublicShipmentSync,
     enablePublicChatSync,
+    saveChatToFirebase,
+    savePublicChatToD1,
     reportTrackingView,
     saveWebsiteContentToFirebase,
+    saveShipmentToFirebase,
+    deleteShipmentFromFirebase,
     permanentlyDeleteChat,
     permanentlyDeleteChatMessage,
     generateTrackingId: () => {

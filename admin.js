@@ -396,7 +396,7 @@
   }
   window.openAdminChat = openChatForShipment;
 
-  function saveShipment(event) {
+  async function saveShipment(event) {
     event.preventDefault();
     const shipments = STORAGE.getShipments();
     const id = document.getElementById('editingShipmentId').value;
@@ -478,19 +478,27 @@
     renderSummary();
     renderShipments();
     renderChats();
+    let shipmentSavedToCloud = false;
+    try {
+      await STORAGE.saveShipmentToFirebase(payload);
+      shipmentSavedToCloud = true;
+      document.getElementById('saveShipmentBtn').textContent = 'Saved - save updates';
+    } catch (error) {
+      document.getElementById('saveShipmentBtn').textContent = 'Save failed';
+      alert(error.message || 'Shipment could not be saved to Firestore.');
+    }
     if (id) {
       document.getElementById('shipmentFormTitle').textContent = 'Edit shipment: ' + payload.trackingId;
-      document.getElementById('saveShipmentBtn').textContent = 'Saved - save updates';
       setTimeout(() => {
         document.getElementById('saveShipmentBtn').textContent = 'Save updates';
       }, 1500);
       document.getElementById('shipmentManagement').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    } else {
+    } else if (shipmentSavedToCloud) {
       resetShipmentForm();
     }
   }
 
-  function handleShipListClick(event) {
+  async function handleShipListClick(event) {
     const target = event.target.closest('button');
     if (!target) return;
 
@@ -518,6 +526,11 @@
       renderSummary();
       renderShipments();
       renderChats();
+      try {
+        await STORAGE.deleteShipmentFromFirebase(id);
+      } catch (error) {
+        alert(error.message || 'Shipment could not be deleted from Firestore.');
+      }
     }
 
     if (action === 'update') {
@@ -541,7 +554,7 @@
     if (id) openChatForShipment(id);
   }
 
-  function handleReply() {
+  async function handleReply() {
     if (!currentChatId) return;
     const message = document.getElementById('adminMsg').value.trim();
     if (!message && !selectedAdminImage) return;
@@ -551,6 +564,11 @@
     chat.typing = { ...(chat.typing || {}), admin: false };
     chats[currentChatId] = chat;
     STORAGE.saveChats(chats);
+    try {
+      await STORAGE.saveChatToFirebase(currentChatId, chat);
+    } catch (error) {
+      alert(error.message || 'Chat message could not be saved to Firestore.');
+    }
     document.getElementById('adminMsg').value = '';
     selectedAdminImage = null;
     adminImageInput.value = '';
@@ -601,6 +619,10 @@
 
   async function saveWebsiteContent(event) {
     event.preventDefault();
+    const saveButton = document.getElementById('saveWebsiteBtn');
+    if (saveButton.disabled) return;
+    saveButton.disabled = true;
+    saveButton.textContent = 'Saving...';
     const content = STORAGE.getContent();
     content.headline = document.getElementById('contentHeadline').value.trim();
     content.phone = document.getElementById('contentPhone').value.trim();
@@ -609,12 +631,22 @@
     content.currency = document.getElementById('contentCurrency').value;
     content.aboutText = document.getElementById('contentAbout').value.trim();
     content.footerText = document.getElementById('contentFooter').value.trim();
-    STORAGE.setContent(content);
+    STORAGE.setContent(content, false);
     try {
       await STORAGE.saveWebsiteContentToFirebase(content);
-      alert('Website content saved and published.');
+      saveButton.textContent = 'Saved and published';
+      setTimeout(() => {
+        saveButton.textContent = 'Save website content';
+      }, 3000);
     } catch (error) {
-      alert(error.message || 'The homepage update could not be published.');
+      saveButton.textContent = 'Save failed';
+      document.getElementById('loginError')?.replaceChildren();
+      alert(error.message || 'The homepage update could not be published. Check your Firebase login and Firestore rules.');
+      setTimeout(() => {
+        saveButton.textContent = 'Save website content';
+      }, 3000);
+    } finally {
+      saveButton.disabled = false;
     }
   }
 
@@ -809,19 +841,22 @@
     });
     if (currentChatId && !chatPanel.classList.contains('hidden')) renderChatPanel(currentChatId);
   });
-  setInterval(() => {
+  setInterval(async () => {
     if (!currentChatId) return;
     const chats = STORAGE.getChats();
     chats[currentChatId].presence = chats[currentChatId].presence || {};
     chats[currentChatId].presence.admin = { lastSeen: Date.now() };
     STORAGE.saveChats(chats);
+    if (STORAGE.saveChatToFirebase) {
+      STORAGE.saveChatToFirebase(currentChatId, chats[currentChatId]).catch(() => {});
+    }
     const customerPresence = chats[currentChatId].presence?.customer;
     const customerOnline = customerPresence && Date.now() - customerPresence.lastSeen < 15000;
     document.getElementById('adminPresenceDot').classList.toggle('online', customerOnline);
     document.getElementById('adminPresenceDot').classList.toggle('offline', !customerOnline);
     document.getElementById('adminPresenceText').textContent =
       customerOnline ? 'Customer is online' : 'Customer is offline';
-  }, 5000);
+  }, 15000);
 
   loadFirebaseAuth().then(() => {
     firebaseAuthState(firebaseAuth, async (user) => {
