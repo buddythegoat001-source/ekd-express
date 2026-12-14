@@ -8,8 +8,9 @@
   const timeline = document.getElementById('timeline');
   const chatBtn = document.getElementById('chatBtn');
 
-  function formatCurrency(value) {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(Number(value || 0));
+  function formatCurrency(value, currencyOverride) {
+    const currency = currencyOverride || window.currentShipmentCurrency || window.ekdStorage.getContent().currency || 'USD';
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(Number(value || 0));
   }
 
   function renderTimeline(history) {
@@ -34,6 +35,7 @@
     }
 
     resultBox.classList.remove('hidden');
+    window.currentShipmentCurrency = shipment.shippingCurrency || window.ekdStorage.getContent().currency || 'USD';
     document.getElementById('trackingIdValue').textContent = shipment.trackingId;
     const statusAliases = { 'In Transit': 'In transit', 'Out for Delivery': 'Out for delivery' };
     const normalizedStatus = statusAliases[shipment.status] || shipment.status;
@@ -46,6 +48,19 @@
     document.getElementById('etaText').textContent = shipment.estimatedDelivery || 'Pending';
     document.getElementById('paymentText').textContent = shipment.paymentStatus || 'Pending';
     document.getElementById('feeText').textContent = formatCurrency(shipment.shippingFee || 0);
+    document.getElementById('amountPaidText').textContent =
+      formatCurrency(shipment.amountPaid || 0, shipment.amountPaidCurrency || window.currentShipmentCurrency);
+
+    const issueAlert = document.getElementById('packageIssueAlert');
+    const hasIssue = shipment.packageIssueStatus && shipment.packageIssueStatus !== 'None';
+    issueAlert.classList.toggle('hidden', !hasIssue);
+    if (hasIssue) {
+      document.getElementById('packageIssueTitle').textContent =
+        'Package update: ' + shipment.packageIssueStatus;
+      document.getElementById('packageIssueDetails').textContent =
+        (shipment.packageIssueDetails || 'The package requires attention.') +
+        ' Current location: ' + (shipment.currentLocation || shipment.origin || 'Pending');
+    }
 
     const progressValue = Math.max(0, Math.min(100, Number(shipment.progress || 0)));
     progressFill.style.width = '0%';
@@ -59,6 +74,7 @@
     });
 
     renderTimeline(shipment.trackingHistory || []);
+    window.ekdStorage.reportTrackingView(shipment);
     chatBtn.disabled = false;
     chatBtn.setAttribute('data-id', shipment.trackingId);
     chatBtn.setAttribute('data-pin', shipment.pin);

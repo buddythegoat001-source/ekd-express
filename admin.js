@@ -23,6 +23,12 @@
   let firebaseGetDoc = null;
   let firebaseDoc = null;
   let firebaseDb = null;
+  let trackingActivity = [];
+  const notifiedChatMessages = new Set();
+
+  function getContentCurrency() {
+    return (STORAGE.getContent().currency || 'USD');
+  }
 
   async function loadFirebaseAuth() {
     if (firebaseAuth) return true;
@@ -48,6 +54,9 @@
       const snapshot = await firebaseGetDoc(firebaseDoc(firebaseDb, 'users', user.uid));
       return snapshot.exists() && snapshot.data().role === 'admin';
     } catch (error) {
+      console.error('Unable to verify the admin role:', error);
+      document.getElementById('loginError').textContent =
+        'Could not verify admin access. Check Firestore rules and the users/<UID>/role document.';
       return false;
     }
   }
@@ -55,11 +64,114 @@
   function showAdminDashboard() {
     loginBox.classList.add('hidden');
     dashboard.classList.remove('hidden');
+    activateAdminTab(document.querySelector('.admin-tab-link.active')?.dataset.adminTab || 'overview');
     renderSummary();
     renderShipments();
     renderChats();
     renderQuotes();
     fillContentForm();
+    registerAdminServiceWorker();
+    const chatMatch = window.location.hash.match(/^#chat=([^&]+)/);
+    if (chatMatch) {
+      openChatForShipment(decodeURIComponent(chatMatch[1]));
+    }
+  }
+
+  async function registerAdminServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      await navigator.serviceWorker.register('./sw.js');
+    } catch (error) {
+      console.warn('Admin notification service worker unavailable.', error);
+    }
+  }
+
+  function renderTrackingActivity(activity) {
+    if (activity) {
+      trackingActivity = [activity, ...trackingActivity]
+        .filter((item, index, items) => items.findIndex((other) => other.id === item.id) === index)
+        .slice(0, 20);
+    }
+
+    const list = document.getElementById('trackingActivityList');
+    if (!list) return;
+    if (!trackingActivity.length) {
+      list.innerHTML = '<p class="muted">No tracking activity yet.</p>';
+      return;
+    }
+    list.innerHTML = trackingActivity.map((item) => `
+      <div class="tracking-activity-item">
+        <strong>${item.trackingId || 'Shipment'}</strong>
+        <span>Client checked tracking</span>
+        <small>${item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Just now'}</small>
+      </div>
+    `).join('');
+  }
+
+  async function enableAdminNotifications() {
+    if (!('Notification' in window)) {
+      alert('Browser notifications are not supported on this device.');
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    if (permission === 'granted') {
+      document.getElementById('enableNotificationsBtn').textContent = 'Notifications enabled';
+      document.getElementById('enableNotificationsBtn').disabled = true;
+      await registerAdminServiceWorker();
+    }
+  }
+
+  async function showAdminNotification(title, body, url) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.showNotification(title, {
+        body,
+        icon: './EKD/LOGO6.jpeg',
+        badge: './EKD/LOGO6.jpeg',
+        data: { url: url || './admin.html' },
+        tag: url || title,
+        renotify: true
+      });
+    } catch (error) {
+      new Notification(title, { body, data: { url } });
+    }
+  }
+
+  function activateAdminTab(tabName) {
+    document.querySelectorAll('[data-admin-panel]').forEach((panel) => {
+      panel.classList.toggle('active', panel.dataset.adminPanel === tabName);
+    });
+    document.querySelectorAll('[data-admin-tab]').forEach((tab) => {
+      const active = tab.dataset.adminTab === tabName;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+  }
+
+  function openChatFromTrackingId() {
+    const id = document.getElementById('chatTrackingId').value.trim().toUpperCase();
+    if (!id) {
+      alert('Enter the client tracking ID.');
+      document.getElementById('chatTrackingId').focus();
+      return;
+    }
+    const shipment = STORAGE.getShipments().find((item) => item.trackingId.toUpperCase() === id);
+    if (!shipment) {
+      alert('No shipment was found with that tracking ID.');
+      document.getElementById('chatTrackingId').focus();
+      return;
+    }
+    openChatForShipment(shipment.trackingId);
+  }
+
+  function closeChatPanel() {
+    currentChatId = null;
+    chatPanel.classList.add('hidden');
+    document.body.classList.remove('chat-view-open');
+    document.getElementById('customerChats').classList.remove('chat-conversation-open');
+    document.getElementById('chatTrackingId').value = '';
+    document.getElementById('adminMsg').value = '';
   }
 
   function renderSummary() {
@@ -123,6 +235,9 @@
         </div>
         <p>${shipment.customerName} • ${shipment.destination}</p>
         <p>Current location: ${shipment.currentLocation || shipment.origin}</p>
+        ${shipment.packageIssueStatus && shipment.packageIssueStatus !== 'None'
+          ? `<p class="admin-issue-summary">Package issue: <strong>${shipment.packageIssueStatus}</strong> — ${shipment.packageIssueDetails || 'Attention required'}</p>`
+          : ''}
         <p>Client PIN: <strong>${shipment.pin || 'Not set'}</strong> • Progress: ${Math.max(0, Math.min(100, Number(shipment.progress || 0)))}%</p>
         <div class="shipment-actions">
           <button class="btn-light small-btn" data-action="edit" data-id="${shipment.trackingId}">Edit</button>
@@ -135,7 +250,11 @@
 
   function renderChats() {
     const chats = STORAGE.getChats();
-    const entries = Object.keys(chats);
+    const entries = Object.keys(chats).sort((a, b) => {
+      const unreadA = (chats[a].messages || []).filter((message) => message.sender === 'customer' && !message.read).length;
+      const unreadB = (chats[b].messages || []).filter((message) => message.sender === 'customer' && !message.read).length;
+      return unreadB - unreadA;
+    });
 
     if (!entries.length) {
       chatList.innerHTML = '<div class="chat-summary"><p>No customer conversations yet.</p></div>';
@@ -146,14 +265,14 @@
       const chat = chats[id];
       const unread = (chat.messages || []).filter((message) => message.sender === 'customer' && !message.read).length;
       return `
-        <div class="chat-summary" data-chat-id="${id}">
+        <button type="button" class="chat-summary chat-summary-button${unread ? ' has-unread' : ''}" data-action="chat" data-id="${id}">
           <div class="shipment-actions">
             <strong>${id}</strong>
-            <span class="status-pill">${unread} unread</span>
+            <span class="status-pill${unread ? ' unread-pill' : ''}">${unread ? unread + ' unread' : 'No unread'}</span>
           </div>
           <p>${(chat.messages || []).slice(-1)[0]?.text || ((chat.messages || []).slice(-1)[0]?.image ? 'Image attachment' : 'No messages yet.')}</p>
-          <button class="btn-light small-btn" data-action="chat" data-id="${id}">Open chat</button>
-        </div>
+          <span class="btn-light small-btn chat-open-button">Open chat</span>
+        </button>
       `;
     }).join('');
   }
@@ -164,6 +283,7 @@
     document.getElementById('contentPhone').value = content.phone || '';
     document.getElementById('contentEmail').value = content.email || '';
     document.getElementById('contentAddress').value = content.address || '';
+    document.getElementById('contentCurrency').value = content.currency || 'USD';
     document.getElementById('contentAbout').value = content.aboutText || '';
     document.getElementById('contentFooter').value = content.footerText || '';
   }
@@ -178,10 +298,14 @@
     document.getElementById('customerEmail').value = shipment.customerEmail || '';
     document.getElementById('customerPhone').value = shipment.customerPhone || '';
     document.getElementById('shippingFee').value = shipment.shippingFee || 0;
+    document.getElementById('shippingCurrency').value = shipment.shippingCurrency || getContentCurrency();
+    document.getElementById('amountPaidCurrency').value = shipment.amountPaidCurrency || getContentCurrency();
     document.getElementById('origin').value = shipment.origin || '';
     document.getElementById('destination').value = shipment.destination || '';
     document.getElementById('currentLocation').value = shipment.currentLocation || '';
     document.getElementById('estimatedDelivery').value = shipment.estimatedDelivery || '';
+    document.getElementById('packageIssueStatus').value = shipment.packageIssueStatus || 'None';
+    document.getElementById('packageIssueDetails').value = shipment.packageIssueDetails || '';
     document.getElementById('weight').value = shipment.weight || '';
     document.getElementById('dimensions').value = shipment.dimensions || '';
     document.getElementById('amountPaid').value = shipment.amountPaid || 0;
@@ -202,6 +326,10 @@
     document.getElementById('trackingIdDisplay').value = '';
     document.getElementById('shipmentPin').value = STORAGE.generatePin();
     document.getElementById('paymentStatus').value = 'Pending';
+    document.getElementById('shippingCurrency').value = getContentCurrency();
+    document.getElementById('amountPaidCurrency').value = getContentCurrency();
+    document.getElementById('packageIssueStatus').value = 'None';
+    document.getElementById('packageIssueDetails').value = '';
     document.getElementById('status').value = 'Shipment created';
     document.getElementById('shipmentProgress').value = 10;
     document.getElementById('shipmentProgressValue').textContent = '10%';
@@ -209,44 +337,64 @@
 
   function renderChatPanel(id) {
     const chats = STORAGE.getChats();
-    const messages = (chats[id] && chats[id].messages) || [];
+    const chat = chats[id] || { messages: [], presence: {}, typing: {} };
+    const messages = chat.messages || [];
     currentChatId = id;
     document.getElementById('chatTitle').textContent = 'Chat: ' + id;
-    const customerPresence = chats[id].presence && chats[id].presence.customer;
+    const customerPresence = chat.presence && chat.presence.customer;
     const customerOnline = customerPresence && Date.now() - customerPresence.lastSeen < 15000;
     document.getElementById('adminPresenceDot').classList.toggle('online', customerOnline);
     document.getElementById('adminPresenceDot').classList.toggle('offline', !customerOnline);
     document.getElementById('adminPresenceText').textContent = customerOnline ? 'Customer is online' : 'Customer is offline';
-    document.getElementById('adminTypingText').textContent = chats[id].typing && chats[id].typing.customer ? 'Typing...' : '';
+    document.getElementById('adminTypingText').textContent = chat.typing && chat.typing.customer ? 'Typing...' : '';
     const unread = messages.filter((message) => message.sender === 'customer' && !message.read).length;
     const adminUnreadBadge = document.getElementById('adminUnreadBadge');
     adminUnreadBadge.textContent = unread + (unread === 1 ? ' unread message' : ' unread messages');
     adminUnreadBadge.classList.toggle('hidden', unread === 0);
-    chatMessages.innerHTML = messages.map((message) => `
+    chatMessages.innerHTML = messages.map((message, index) => `
       <div class="chat-message ${message.sender === 'customer' ? 'customer' : 'admin'}">
         ${message.image ? `<img class="chat-image" src="${message.image}" alt="Image sent in chat">` : ''}
         ${message.text ? `<div>${message.text.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]))}</div>` : ''}
-        <small>${new Date(message.time).toLocaleString()}</small>
+        <small>${new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<span class="message-status">${message.sender === 'admin' ? ' ✓✓' : ''}</span></small>
+        <button type="button" class="delete-message-btn" data-delete-message-index="${index}" aria-label="Delete message">Delete</button>
       </div>
     `).join('');
     chatMessages.scrollTop = chatMessages.scrollHeight;
     chatPanel.classList.remove('hidden');
 
-    const updated = messages.map((message) => ({ ...message, read: message.sender === 'customer' ? true : message.read }));
-    chats[id].messages = updated;
-    STORAGE.saveChats(chats);
+    const unreadMessages = messages.some((message) => message.sender === 'customer' && !message.read);
+    if (unreadMessages) {
+      chat.messages = messages.map((message) => (
+        message.sender === 'customer' ? { ...message, read: true } : message
+      ));
+      STORAGE.saveChats(chats);
+    }
     renderSummary();
-    renderChats();
   }
 
   function openChatForShipment(id) {
+    if (!id) {
+      document.getElementById('chatTrackingId').focus();
+      return;
+    }
+    const normalizedId = String(id).trim();
+    if (!normalizedId) {
+      document.getElementById('chatTrackingId').focus();
+      return;
+    }
     const chats = STORAGE.getChats();
-    if (!chats[id]) {
-      chats[id] = { messages: [], read: false };
+    if (!chats[normalizedId]) {
+      chats[normalizedId] = { messages: [], read: false };
       STORAGE.saveChats(chats);
     }
-    renderChatPanel(id);
+    activateAdminTab('chats');
+    document.getElementById('customerChats').classList.add('chat-conversation-open');
+    chatPanel.classList.remove('hidden');
+    renderChatPanel(normalizedId);
+    document.getElementById('customerChats').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => chatMessages.scrollTop = chatMessages.scrollHeight, 0);
   }
+  window.openAdminChat = openChatForShipment;
 
   function saveShipment(event) {
     event.preventDefault();
@@ -255,6 +403,8 @@
     const currentStatus = document.getElementById('status').value;
     const currentLocation = document.getElementById('currentLocation').value || document.getElementById('origin').value;
     const note = document.getElementById('trackingHistoryText').value.trim();
+    const packageIssueStatus = document.getElementById('packageIssueStatus').value;
+    const packageIssueDetails = document.getElementById('packageIssueDetails').value.trim();
     const pin = document.getElementById('shipmentPin').value.trim();
 
     if (!/^\d{4}$/.test(pin)) {
@@ -272,11 +422,15 @@
       origin: document.getElementById('origin').value,
       destination: document.getElementById('destination').value,
       currentLocation,
+      packageIssueStatus,
+      packageIssueDetails: packageIssueStatus === 'None' ? '' : packageIssueDetails,
       packageDescription: document.getElementById('packageDescription').value,
       weight: document.getElementById('weight').value,
       dimensions: document.getElementById('dimensions').value,
       shippingFee: Number(document.getElementById('shippingFee').value || 0),
+      shippingCurrency: document.getElementById('shippingCurrency').value,
       amountPaid: Number(document.getElementById('amountPaid').value || 0),
+      amountPaidCurrency: document.getElementById('amountPaidCurrency').value,
       paymentStatus: document.getElementById('paymentStatus').value,
       status: currentStatus,
       progress: Math.max(0, Math.min(100, Number(document.getElementById('shipmentProgress').value || 0))),
@@ -292,6 +446,14 @@
         description: currentStatus,
         location: currentLocation,
         note: note
+      });
+    }
+    if (packageIssueStatus !== 'None') {
+      payload.trackingHistory.push({
+        date: new Date().toLocaleDateString('en-GB'),
+        description: 'Package issue: ' + packageIssueStatus,
+        location: currentLocation,
+        note: packageIssueDetails || 'The package requires attention.'
       });
     } else if (!payload.trackingHistory.length) {
       payload.trackingHistory.push({
@@ -340,6 +502,7 @@
       const shipment = shipments.find((item) => item.trackingId === id);
       if (shipment) {
         populateShipmentForm(shipment);
+        activateAdminTab('shipments');
         document.getElementById('shipmentManagement').scrollIntoView({ behavior: 'smooth', block: 'start' });
         document.getElementById('customerName').focus();
       }
@@ -361,6 +524,7 @@
       const shipment = shipments.find((item) => item.trackingId === id);
       if (shipment) {
         populateShipmentForm(shipment);
+        activateAdminTab('shipments');
         document.getElementById('shipmentManagement').scrollIntoView({ behavior: 'smooth', block: 'start' });
         document.getElementById('status').focus();
       }
@@ -369,11 +533,12 @@
   }
 
   function handleChatListClick(event) {
-    const target = event.target.closest('button');
-    if (!target) return;
-    const id = target.getAttribute('data-id');
-    const action = target.getAttribute('data-action');
-    if (action === 'chat') openChatForShipment(id);
+    const chatCard = event.target.closest('button[data-action="chat"]');
+    if (!chatCard) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = chatCard.getAttribute('data-id');
+    if (id) openChatForShipment(id);
   }
 
   function handleReply() {
@@ -399,35 +564,69 @@
   function handleDeleteChat() {
     if (!currentChatId) return;
     if (!confirm('Delete this conversation?')) return;
-    const chats = STORAGE.getChats();
-    delete chats[currentChatId];
-    STORAGE.saveChats(chats);
-    currentChatId = null;
-    chatPanel.classList.add('hidden');
+    const deletedId = currentChatId;
+    if (STORAGE.permanentlyDeleteChat) {
+      STORAGE.permanentlyDeleteChat(deletedId);
+    } else {
+      const chats = STORAGE.getChats();
+      delete chats[deletedId];
+      STORAGE.saveChats(chats);
+    }
+    closeChatPanel();
     renderChats();
     renderSummary();
   }
 
-  function saveWebsiteContent(event) {
+  function handleDeleteMessage(event) {
+    const button = event.target.closest('[data-delete-message-index]');
+    if (!button || !currentChatId) return;
+    const index = Number(button.dataset.deleteMessageIndex);
+    if (!Number.isInteger(index)) return;
+    if (!confirm('Delete this message?')) return;
+
+    const chats = STORAGE.getChats();
+    const chat = chats[currentChatId];
+    if (!chat || !Array.isArray(chat.messages) || !chat.messages[index]) return;
+    const deletedId = currentChatId;
+    if (STORAGE.permanentlyDeleteChatMessage) {
+      STORAGE.permanentlyDeleteChatMessage(deletedId, index);
+    } else {
+      chat.messages.splice(index, 1);
+      chats[deletedId] = chat;
+      STORAGE.saveChats(chats);
+    }
+    renderChatPanel(currentChatId);
+    renderChats();
+  }
+
+  async function saveWebsiteContent(event) {
     event.preventDefault();
     const content = STORAGE.getContent();
     content.headline = document.getElementById('contentHeadline').value.trim();
     content.phone = document.getElementById('contentPhone').value.trim();
     content.email = document.getElementById('contentEmail').value.trim();
     content.address = document.getElementById('contentAddress').value.trim();
+    content.currency = document.getElementById('contentCurrency').value;
     content.aboutText = document.getElementById('contentAbout').value.trim();
     content.footerText = document.getElementById('contentFooter').value.trim();
     STORAGE.setContent(content);
-    alert('Website content saved.');
+    try {
+      await STORAGE.saveWebsiteContentToFirebase(content);
+      alert('Website content saved and published.');
+    } catch (error) {
+      alert(error.message || 'The homepage update could not be published.');
+    }
   }
 
   document.getElementById('logoutBtn').addEventListener('click', () => {
     if (firebaseAuth && firebaseSignOut) {
       firebaseSignOut(firebaseAuth).finally(() => {
+        if (STORAGE.disableFirebaseSync) STORAGE.disableFirebaseSync();
         loginBox.classList.remove('hidden');
         dashboard.classList.add('hidden');
       });
     } else {
+      if (STORAGE.disableFirebaseSync) STORAGE.disableFirebaseSync();
       loginBox.classList.remove('hidden');
       dashboard.classList.add('hidden');
     }
@@ -437,10 +636,16 @@
     event.preventDefault();
     const email = document.getElementById('email').value.trim();
     const password = document.getElementById('pass').value.trim();
+    const submitButton = document.getElementById('loginSubmitBtn');
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
+    submitButton.textContent = 'Signing in...';
     const authReady = await loadFirebaseAuth();
 
     if (!authReady) {
       document.getElementById('loginError').textContent = 'Use a Firebase Authentication admin account to continue.';
+      submitButton.disabled = false;
+      submitButton.textContent = 'Login';
       return;
     }
 
@@ -458,7 +663,20 @@
       showAdminDashboard();
       STORAGE.enableFirebaseSync();
     } catch (error) {
-      document.getElementById('loginError').textContent = 'Invalid Firebase admin credentials.';
+      const code = error && error.code ? error.code : '';
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        document.getElementById('loginError').textContent = 'Invalid Firebase admin email or password.';
+      } else if (code === 'auth/too-many-requests') {
+        document.getElementById('loginError').textContent = 'Too many attempts. Wait and try again.';
+      } else if (code === 'auth/network-request-failed') {
+        document.getElementById('loginError').textContent = 'Network error. Check your internet connection.';
+      } else {
+        document.getElementById('loginError').textContent =
+          'Login failed: ' + (error && error.message ? error.message : 'Unknown Firebase error');
+      }
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Login';
     }
   });
 
@@ -469,7 +687,9 @@
   });
 
   document.getElementById('adminNav').addEventListener('click', (event) => {
-    if (event.target.matches('a')) {
+    const tab = event.target.closest('[data-admin-tab]');
+    if (tab) {
+      activateAdminTab(tab.dataset.adminTab);
       document.getElementById('adminNav').classList.remove('is-open');
       document.getElementById('adminMenuToggle').setAttribute('aria-expanded', 'false');
     }
@@ -497,12 +717,19 @@
   shipList.addEventListener('click', handleShipListClick);
   chatList.addEventListener('click', handleChatListClick);
   document.getElementById('replyBtn').addEventListener('click', handleReply);
+  chatMessages.addEventListener('click', handleDeleteMessage);
+  document.getElementById('enableNotificationsBtn').addEventListener('click', enableAdminNotifications);
+  document.getElementById('adminMsg').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      handleReply();
+    }
+  });
   document.getElementById('adminMsg').addEventListener('input', () => {
     if (!currentChatId) return;
     const chats = STORAGE.getChats();
     chats[currentChatId].typing = { ...(chats[currentChatId].typing || {}), admin: Boolean(document.getElementById('adminMsg').value.trim()) };
     STORAGE.saveChats(chats);
-    renderChatPanel(currentChatId);
   });
   adminImageInput.addEventListener('change', () => {
     const file = adminImageInput.files[0];
@@ -527,13 +754,60 @@
     adminImagePreview.classList.add('hidden');
   });
   document.getElementById('deleteChatBtn').addEventListener('click', handleDeleteChat);
+  document.getElementById('backFromChatBtn').addEventListener('click', closeChatPanel);
+  document.getElementById('openChatByTrackingId').addEventListener('click', openChatFromTrackingId);
+  document.getElementById('chatTrackingId').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      openChatFromTrackingId();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !chatPanel.classList.contains('hidden')) {
+      closeChatPanel();
+    }
+  });
+  window.addEventListener('ekd-tracking-view', (event) => {
+    const activity = event.detail;
+    renderTrackingActivity(activity);
+    if (activity.notify && 'Notification' in window && Notification.permission === 'granted') {
+      showAdminNotification(
+        'Shipment tracking opened',
+        (activity.trackingId || 'A client') + ' checked the tracking portal.',
+        './admin.html'
+      );
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    const chatMatch = window.location.hash.match(/^#chat=([^&]+)/);
+    if (chatMatch) {
+      activateAdminTab('chats');
+      openChatForShipment(decodeURIComponent(chatMatch[1]));
+    }
+  });
   shipmentForm.addEventListener('submit', saveShipment);
   contentForm.addEventListener('submit', saveWebsiteContent);
   resetShipmentForm();
   window.addEventListener('storage', () => {
     renderSummary();
     renderChats();
-    if (currentChatId) renderChatPanel(currentChatId);
+    const chats = STORAGE.getChats();
+    Object.entries(chats).forEach(([trackingId, chat]) => {
+      const unreadMessages = (chat.messages || []).filter((message) =>
+        message.sender === 'customer' && !message.read
+      );
+      unreadMessages.forEach((message) => {
+        const messageKey = trackingId + '-' + (message.time || '') + '-' + (message.text || '');
+        if (notifiedChatMessages.has(messageKey)) return;
+        notifiedChatMessages.add(messageKey);
+        showAdminNotification(
+          'New customer message',
+          trackingId + ': ' + (message.text || 'Sent an image'),
+          './admin.html#chat=' + encodeURIComponent(trackingId)
+        );
+      });
+    });
+    if (currentChatId && !chatPanel.classList.contains('hidden')) renderChatPanel(currentChatId);
   });
   setInterval(() => {
     if (!currentChatId) return;
@@ -541,12 +815,18 @@
     chats[currentChatId].presence = chats[currentChatId].presence || {};
     chats[currentChatId].presence.admin = { lastSeen: Date.now() };
     STORAGE.saveChats(chats);
-    renderChatPanel(currentChatId);
+    const customerPresence = chats[currentChatId].presence?.customer;
+    const customerOnline = customerPresence && Date.now() - customerPresence.lastSeen < 15000;
+    document.getElementById('adminPresenceDot').classList.toggle('online', customerOnline);
+    document.getElementById('adminPresenceDot').classList.toggle('offline', !customerOnline);
+    document.getElementById('adminPresenceText').textContent =
+      customerOnline ? 'Customer is online' : 'Customer is offline';
   }, 5000);
 
   loadFirebaseAuth().then(() => {
     firebaseAuthState(firebaseAuth, async (user) => {
       if (!user) {
+        if (STORAGE.disableFirebaseSync) STORAGE.disableFirebaseSync();
         loginBox.classList.remove('hidden');
         dashboard.classList.add('hidden');
         return;

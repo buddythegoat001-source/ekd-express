@@ -18,7 +18,7 @@
           <form id="loginForm" class="panel-form">
             <input id="email" type="email" placeholder="Admin email" required />
             <input id="pass" type="password" placeholder="Password" required />
-            <button class="btn-gold" type="submit">Login</button>
+            <button class="btn-gold" id="loginSubmitBtn" type="submit">Login</button>
             <p id="loginError" class="error-message"></p>
           </form>
         </div>
@@ -31,11 +31,11 @@
           <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">ADMIN</span></div>
           <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-expanded="false" aria-controls="adminNav">Menu</button>
           <nav class="admin-nav" id="adminNav" aria-label="Admin navigation">
-            <a href="#overview">Overview</a>
-            <a href="#shipmentManagement">Shipments</a>
-            <a href="#customerChats">Chats</a>
-            <a href="#websiteContent">Website</a>
-            <a href="#quoteRequests">Quotes</a>
+            <button type="button" class="admin-tab-link active" data-admin-tab="overview">Overview</button>
+            <button type="button" class="admin-tab-link" data-admin-tab="shipments">Shipments</button>
+            <button type="button" class="admin-tab-link" data-admin-tab="chats">Chats</button>
+            <button type="button" class="admin-tab-link" data-admin-tab="website">Website</button>
+            <button type="button" class="admin-tab-link" data-admin-tab="quotes">Quotes</button>
             <button class="btn-gold small-btn" id="logoutBtn" type="button">Logout</button>
           </nav>
         </div>
@@ -43,7 +43,7 @@
 
       <main class="section dashboard-main">
         <div class="container dashboard-stack">
-          <section class="summary-grid admin-section" id="overview">
+          <section class="summary-grid admin-tab-panel active" id="overview" data-admin-panel="overview">
             <div class="summary-card">
               <h3 id="totalShipments">0</h3>
               <p>Total shipments</p>
@@ -60,9 +60,21 @@
               <h3 id="unreadMessages">0</h3>
               <p>Unread chats</p>
             </div>
+            <div class="tracking-notifications panel-box">
+              <div class="tracking-notifications-head">
+                <div>
+                  <h3>Portal activity</h3>
+                  <p>Client tracking checks appear here live.</p>
+                </div>
+                <button type="button" class="btn-light small-btn" id="enableNotificationsBtn">Enable notifications</button>
+              </div>
+              <div id="trackingActivityList" class="tracking-activity-list">
+                <p class="muted">No tracking activity yet.</p>
+              </div>
+            </div>
           </section>
 
-          <section class="panel-box admin-section" id="shipmentManagement">
+          <section class="panel-box admin-tab-panel" id="shipmentManagement" data-admin-panel="shipments">
             <div class="section-title left-title">
               <h2 id="shipmentFormTitle">Create shipment</h2>
               <div class="line"></div>
@@ -75,7 +87,19 @@
               </div>
               <div class="field-grid">
                 <input id="customerPhone" placeholder="Customer phone" required />
-                <input id="shippingFee" type="number" placeholder="Shipping fee" />
+                <div class="price-with-currency">
+                  <input id="shippingFee" type="number" placeholder="Shipping fee" />
+                  <select id="shippingCurrency" aria-label="Shipping currency">
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                    <option value="NGN">NGN</option>
+                    <option value="GHS">GHS</option>
+                    <option value="CAD">CAD</option>
+                    <option value="AUD">AUD</option>
+                    <option value="JPY">JPY</option>
+                  </select>
+                </div>
               </div>
               <div class="field-grid">
                 <input id="shipmentPin" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4-digit client PIN" required />
@@ -86,15 +110,38 @@
                 <input id="destination" placeholder="Destination" required />
               </div>
               <div class="field-grid">
-                <input id="currentLocation" placeholder="Current location" />
+                <input id="currentLocation" placeholder="Current city, airport, or facility" />
                 <input id="estimatedDelivery" type="date" />
+              </div>
+              <div class="field-grid">
+                <select id="packageIssueStatus">
+                  <option value="None">No package issue</option>
+                  <option value="Attention">Delivery attention required</option>
+                  <option value="Delayed">Delayed</option>
+                  <option value="Held">Held at customs or facility</option>
+                  <option value="Damaged">Possible damage reported</option>
+                  <option value="Missing">Investigation required</option>
+                </select>
+                <input id="packageIssueDetails" placeholder="Issue details for the client" />
               </div>
               <div class="field-grid">
                 <input id="weight" placeholder="Weight" />
                 <input id="dimensions" placeholder="Dimensions" />
               </div>
               <div class="field-grid">
-                <input id="amountPaid" type="number" placeholder="Amount paid" />
+                <div class="price-with-currency">
+                  <input id="amountPaid" type="number" placeholder="Amount paid" />
+                  <select id="amountPaidCurrency" aria-label="Amount paid currency">
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                    <option value="NGN">NGN</option>
+                    <option value="GHS">GHS</option>
+                    <option value="CAD">CAD</option>
+                    <option value="AUD">AUD</option>
+                    <option value="JPY">JPY</option>
+                  </select>
+                </div>
                 <select id="paymentStatus">
                   <option value="Pending">Pending</option>
                   <option value="Partial">Partial</option>
@@ -127,7 +174,7 @@
             </form>
           </section>
 
-          <section class="panel-box admin-section" id="customerChats">
+          <section class="panel-box admin-tab-panel" id="shipmentListPanel" data-admin-panel="shipments">
             <div class="section-title left-title">
               <h2>Shipments</h2>
               <div class="line"></div>
@@ -147,10 +194,14 @@
             <div id="shipList" class="list-stack"></div>
           </section>
 
-          <section class="panel-box admin-section" id="websiteContent">
+          <section class="panel-box admin-tab-panel" id="customerChats" data-admin-panel="chats">
             <div class="section-title left-title">
               <h2>Customer chats</h2>
               <div class="line"></div>
+            </div>
+            <div class="chat-open-row">
+              <input id="chatTrackingId" type="text" placeholder="Enter client tracking ID, e.g. EKD-20481" />
+              <button type="button" class="btn-gold" id="openChatByTrackingId">Open chat</button>
             </div>
             <div id="chatList" class="list-stack" style="margin-bottom:18px;"></div>
             <div id="chatPanel" class="chat-panel chat-full-page hidden">
@@ -161,7 +212,10 @@
                   <p class="presence-line"><span id="adminPresenceDot" class="presence-dot offline"></span><span id="adminPresenceText">Customer is offline</span><span id="adminTypingText" class="typing-text"></span></p>
                 </div>
                 <span id="adminUnreadBadge" class="notification-badge hidden">0 unread</span>
-                <button type="button" class="btn-light small-btn" id="deleteChatBtn">Delete chat</button>
+                <div class="chat-header-actions">
+                  <button type="button" class="btn-light small-btn" id="backFromChatBtn">Back</button>
+                  <button type="button" class="btn-light small-btn" id="deleteChatBtn">Delete chat</button>
+                </div>
               </div>
               <div id="chatMessages" class="chat-box"></div>
               <div class="chat-compose">
@@ -174,7 +228,7 @@
             </div>
           </section>
 
-          <section class="panel-box admin-section" id="quoteRequests">
+          <section class="panel-box admin-tab-panel" id="websiteContent" data-admin-panel="website">
             <div class="section-title left-title">
               <h2>Website content</h2>
               <div class="line"></div>
@@ -188,13 +242,25 @@
                 <input id="contentEmail" placeholder="Email address" />
                 <input id="contentAddress" placeholder="Business address" />
               </div>
+              <div class="field-grid">
+                <select id="contentCurrency">
+                  <option value="USD">USD - US Dollar</option>
+                  <option value="EUR">EUR - Euro</option>
+                  <option value="GBP">GBP - British Pound</option>
+                  <option value="NGN">NGN - Nigerian Naira</option>
+                  <option value="GHS">GHS - Ghanaian Cedi</option>
+                  <option value="CAD">CAD - Canadian Dollar</option>
+                  <option value="AUD">AUD - Australian Dollar</option>
+                  <option value="JPY">JPY - Japanese Yen</option>
+                </select>
+              </div>
               <textarea id="contentAbout" rows="4" placeholder="About EKD text"></textarea>
               <textarea id="contentFooter" rows="3" placeholder="Footer text"></textarea>
               <button class="btn-gold" type="submit">Save website content</button>
             </form>
           </section>
 
-          <section class="panel-box">
+          <section class="panel-box admin-tab-panel" data-admin-panel="quotes" id="quoteRequests">
             <div class="section-title left-title">
               <h2>Quote requests</h2>
               <div class="line"></div>

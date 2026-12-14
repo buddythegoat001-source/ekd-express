@@ -28,16 +28,25 @@
 
   function saveChat(chat) {
     const store = window.ekdStorage.getStore();
+    chat.accessPin = pin;
     store.chats[id] = chat;
     window.ekdStorage.setStore(store);
   }
 
   function renderMessages(messages) {
+    let unreadUpdated = false;
+    messages.forEach((message) => {
+      if (message.sender === 'admin' && !message.read) {
+        message.read = true;
+        unreadUpdated = true;
+      }
+    });
+    if (unreadUpdated) saveChat(getChat());
     chatMessages.innerHTML = messages.map((message) => `
       <div class="chat-message ${message.sender === 'customer' ? 'customer' : 'admin'}">
         ${message.image ? `<img class="chat-image" src="${message.image}" alt="Image sent in chat">` : ''}
         ${message.text ? `<div>${escapeHtml(message.text)}</div>` : ''}
-        <small>${new Date(message.time).toLocaleString()}</small>
+        <small>${new Date(message.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}<span class="message-status">${message.sender === 'customer' ? ' ✓✓' : ''}</span></small>
       </div>
     `).join('');
     if (hasLoadedMessages && messages.length > lastMessageCount && messages.length && messages[messages.length - 1].sender === 'admin') document.title = 'New message | EKD Courier';
@@ -133,6 +142,7 @@
     chat.typing = { ...(chat.typing || {}), customer: false };
     saveChat(chat);
   });
+  window.ekdStorage.enablePublicChatSync(id);
   setInterval(() => { updatePresence(); loadChat(); }, 5000);
   loadChat();
 })();

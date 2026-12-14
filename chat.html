@@ -10,7 +10,13 @@
     <header class="chat-topbar">
       <div class="header-main container">
         <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">Courier</span></div>
-        <button class="btn-light" onclick="window.location.href='track.html'">Back to tracking</button>
+        <button class="public-menu-toggle" id="publicMenuToggle" type="button" aria-expanded="false" aria-controls="publicNav">Menu</button>
+        <nav class="public-nav" id="publicNav" aria-label="Primary navigation">
+          <a href="index.html">Home</a>
+          <a href="service.html">Services</a>
+          <a href="track.html">Track</a>
+          <a href="contact.html">Contact</a>
+        </nav>
       </div>
     </header>
 
@@ -37,6 +43,7 @@
       </div>
     </main>
 
+    <script src="public-menu.js"></script>
     <script src="storage.js"></script>
     <script src="chat.js"></script>
   </body>

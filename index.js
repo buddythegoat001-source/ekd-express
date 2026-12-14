@@ -28,6 +28,8 @@
     content = window.ekdStorage.getContent();
     document.title = `${content.brand} | Courier & Logistics Services`;
     setText('brandName', content.brand);
+    setText('headerPhone', content.phone);
+    setText('headerEmail', content.email);
     setText('heroHeading', content.headline);
     setText('heroText', content.subheadline);
     setText('aboutText', content.aboutText);

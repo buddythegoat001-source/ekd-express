@@ -7,9 +7,12 @@
   let firebaseSyncing = false;
   let firebaseApi = null;
   let firebaseUnsubscribers = [];
+  let publicChatDocumentId = null;
+  let trackingViewsLoaded = false;
 
   const defaultContent = {
     brand: 'EKD Courier',
+    currency: 'USD',
     headline: 'Reliable courier support for people and businesses.',
     subheadline: 'Fast pickups, real tracking, and dependable delivery from door to door.',
     heroImage: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1400&q=80',
@@ -176,7 +179,56 @@
 
   function setStore(data) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    window.dispatchEvent(new Event('storage'));
     if (firebaseSyncActive && !firebaseSyncing) syncStoreToFirebase(data);
+    if (!firebaseSyncActive && publicChatDocumentId && data.chats[publicChatDocumentId]) {
+      syncPublicChatToFirebase(publicChatDocumentId, data.chats[publicChatDocumentId]);
+    }
+  }
+
+  async function syncPublicChatToFirebase(id, chat) {
+    try {
+      const firebase = await import('./firebase.js');
+      await firebase.setDoc(firebase.doc(firebase.db, 'chats', id), chat);
+    } catch (error) {
+      console.warn('Public chat could not be saved to Firebase.', error);
+    }
+  }
+
+  async function saveWebsiteContentToFirebase(content) {
+    if (!firebaseApi || !firebaseApi.auth.currentUser) {
+      throw new Error('You must be signed in to update website content.');
+    }
+    await firebaseApi.setDoc(firebaseApi.doc(firebaseApi.db, 'websiteContent', 'main'), content);
+  }
+
+  async function permanentlyDeleteChat(id) {
+    const store = getStore();
+    delete store.chats[id];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    if (firebaseApi && firebaseApi.auth && firebaseApi.auth.currentUser) {
+      try {
+        await firebaseApi.deleteDoc(firebaseApi.doc(firebaseApi.db, 'chats', id));
+      } catch (error) {
+        console.warn('Chat document could not be deleted from Firebase.', error);
+      }
+    }
+  }
+
+  async function permanentlyDeleteChatMessage(id, messageIndex) {
+    const store = getStore();
+    const chat = store.chats[id];
+    if (!chat || !Array.isArray(chat.messages) || !chat.messages[messageIndex]) return false;
+    chat.messages.splice(messageIndex, 1);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    if (firebaseApi && firebaseApi.auth && firebaseApi.auth.currentUser) {
+      try {
+        await firebaseApi.setDoc(firebaseApi.doc(firebaseApi.db, 'chats', id), chat);
+      } catch (error) {
+        console.warn('Chat message could not be deleted from Firebase.', error);
+      }
+    }
+    return true;
   }
 
   async function syncStoreToFirebase(data) {
@@ -200,6 +252,14 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     firebaseSyncing = false;
     window.dispatchEvent(new Event('storage'));
+  }
+
+  function disableFirebaseSync() {
+    firebaseUnsubscribers.forEach((unsubscribe) => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    });
+    firebaseUnsubscribers = [];
+    firebaseSyncActive = false;
   }
 
   async function enableFirebaseSync() {
@@ -234,6 +294,30 @@
       firebaseUnsubscribers.push(onSnapshot(doc(db, 'websiteContent', 'main'), (snapshot) => { if (snapshot.exists()) applyFirebaseStore({ content: { ...getStore().content, ...snapshot.data() } }); }));
       firebaseUnsubscribers.push(onSnapshot(collection(db, 'quotes'), (snapshot) => applyFirebaseStore({ quotes: snapshot.docs.map((item) => item.data()) })));
       firebaseUnsubscribers.push(onSnapshot(collection(db, 'contacts'), (snapshot) => applyFirebaseStore({ contacts: snapshot.docs.map((item) => item.data()) })));
+      firebaseUnsubscribers.push(onSnapshot(collection(db, 'trackingViews'), (snapshot) => {
+        const activities = snapshot.docs
+          .map((item) => ({ id: item.id, ...item.data() }))
+          .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+        if (!trackingViewsLoaded) {
+          trackingViewsLoaded = true;
+          if (activities[0]) {
+            window.dispatchEvent(new CustomEvent('ekd-tracking-view', {
+              detail: { ...activities[0], notify: false },
+              cancelable: false
+            }));
+          }
+          return;
+        }
+
+        const latest = activities[0];
+        if (latest) {
+          window.dispatchEvent(new CustomEvent('ekd-tracking-view', {
+            detail: { ...latest, notify: true },
+            cancelable: false
+          }));
+        }
+      }));
     } catch (error) {
       console.warn('Firebase data sync unavailable; using local cache.', error);
     }
@@ -267,6 +351,44 @@
     } catch (error) {
       console.warn('Public shipment sync is unavailable; using local cache.', error);
       publicShipmentSyncActive = false;
+    }
+  }
+
+  async function enablePublicChatSync(id) {
+    if (!id) return;
+    publicChatDocumentId = id;
+    try {
+      const firebase = await import('./firebase.js');
+      firebase.onSnapshot(firebase.doc(firebase.db, 'chats', id), (snapshot) => {
+        if (!snapshot.exists()) return;
+        const store = getStore();
+        store.chats[id] = snapshot.data();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        window.dispatchEvent(new Event('storage'));
+      });
+    } catch (error) {
+      console.warn('Public chat sync is unavailable; using local cache.', error);
+    }
+  }
+
+  async function reportTrackingView(shipment) {
+    try {
+      const throttleKey = 'trackingViewLast-' + shipment.trackingId;
+      const lastView = Number(localStorage.getItem(throttleKey) || 0);
+      if (Date.now() - lastView < 30000) return;
+      localStorage.setItem(throttleKey, String(Date.now()));
+      const firebase = await import('./firebase.js');
+      const activityId =
+        String(shipment.trackingId).replace(/[^a-zA-Z0-9]/g, '') +
+        '-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+      await firebase.setDoc(firebase.doc(firebase.db, 'trackingViews', activityId), {
+        trackingId: shipment.trackingId,
+        pin: shipment.pin,
+        type: 'tracking_view',
+        createdAt: new Date().toISOString()
+      });
+    } catch (error) {
+      console.warn('Tracking view notification could not be sent.', error);
     }
   }
 
@@ -340,8 +462,14 @@
       setStore(store);
     },
     enableFirebaseSync,
+    disableFirebaseSync,
     enablePublicContentSync,
     enablePublicShipmentSync,
+    enablePublicChatSync,
+    reportTrackingView,
+    saveWebsiteContentToFirebase,
+    permanentlyDeleteChat,
+    permanentlyDeleteChatMessage,
     generateTrackingId: () => {
       const number = Math.floor(10000 + Math.random() * 90000);
       return 'EKD-' + number;

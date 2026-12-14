@@ -35,11 +35,22 @@ service cloud.firestore {
 
     match /chats/{chatId} {
       allow read, write: if isAdmin();
+      allow get: if exists(/databases/$(database)/documents/shipments/$(chatId));
+      allow create, update: if exists(/databases/$(database)/documents/shipments/$(chatId))
+        && request.resource.data.accessPin
+        == get(/databases/$(database)/documents/shipments/$(chatId)).data.pin;
     }
 
     match /websiteContent/{contentId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    match /trackingViews/{viewId} {
+      allow read: if isAdmin();
+      allow create: if exists(/databases/$(database)/documents/shipments/$(request.resource.data.trackingId))
+        && request.resource.data.pin
+        == get(/databases/$(database)/documents/shipments/$(request.resource.data.trackingId)).data.pin;
     }
 
     match /quotes/{quoteId} {

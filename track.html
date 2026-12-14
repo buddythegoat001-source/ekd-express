@@ -14,7 +14,8 @@
       </div>
       <div class="header-main container">
         <div class="logo"><span class="logo-mark">EKD</span><span class="logo-name">EKD Courier</span></div>
-        <nav>
+        <button class="public-menu-toggle" id="publicMenuToggle" type="button" aria-expanded="false" aria-controls="publicNav">Menu</button>
+        <nav class="public-nav" id="publicNav" aria-label="Primary navigation">
           <a href="index.html">Home</a>
           <a href="service.html">Services</a>
           <a href="track.html">Track</a>
@@ -80,7 +81,13 @@
             <div><strong>Package</strong><span id="packageText">-</span></div>
             <div><strong>Estimated delivery</strong><span id="etaText">-</span></div>
             <div><strong>Payment status</strong><span id="paymentText">-</span></div>
+            <div><strong>Amount paid</strong><span id="amountPaidText">-</span></div>
             <div><strong>Shipping fee</strong><span id="feeText">-</span></div>
+          </div>
+
+          <div id="packageIssueAlert" class="package-issue-alert hidden" role="alert">
+            <strong id="packageIssueTitle">Package update</strong>
+            <p id="packageIssueDetails">-</p>
           </div>
 
           <div class="result-actions">
@@ -122,6 +129,7 @@
       </div>
       <div class="copyright">© 2026 EKD Courier. All rights reserved.</div>
     </footer>
+    <script src="public-menu.js"></script>
 
     <script src="storage.js"></script>
     <script src="track.js"></script>
