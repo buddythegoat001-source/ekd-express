@@ -482,10 +482,11 @@
     try {
       await STORAGE.saveShipmentToFirebase(payload);
       shipmentSavedToCloud = true;
-      document.getElementById('saveShipmentBtn').textContent = 'Saved - save updates';
+      document.getElementById('saveShipmentBtn').textContent =
+        id ? 'Saved to cloud - save updates' : 'Saved to cloud';
     } catch (error) {
-      document.getElementById('saveShipmentBtn').textContent = 'Save failed';
-      alert(error.message || 'Shipment could not be saved to Firestore.');
+      document.getElementById('saveShipmentBtn').textContent = 'Save FAILED';
+      alert(error.message || 'Shipment could not be saved to D1.');
     }
     if (id) {
       document.getElementById('shipmentFormTitle').textContent = 'Edit shipment: ' + payload.trackingId;
