@@ -9,6 +9,7 @@
   let firebaseUnsubscribers = [];
   let publicChatDocumentId = null;
   let apiPollTimer = null;
+  let adminApiPollTimer = null;
 
   async function apiRequest(path, options = {}) {
     const base = window.EKD_API_BASE || 'https://ekd-api.buddythegoat001.workers.dev';
@@ -344,6 +345,10 @@
     });
     firebaseUnsubscribers = [];
     firebaseSyncActive = false;
+    if (adminApiPollTimer) {
+      window.clearInterval(adminApiPollTimer);
+      adminApiPollTimer = null;
+    }
   }
 
   async function enableFirebaseSync() {
@@ -380,6 +385,43 @@
           cancelable: false
         }));
       }
+
+      const refreshAdminData = async () => {
+        try {
+          const freshToken = await firebaseApi.auth.currentUser.getIdToken();
+          const [freshShipments, freshChats, freshQuotes, freshContacts, freshContent, freshViews] =
+            await Promise.all([
+              apiRequest('/api/admin/shipments', { authToken: freshToken }),
+              apiRequest('/api/admin/chats', { authToken: freshToken }),
+              apiRequest('/api/admin/quotes', { authToken: freshToken }),
+              apiRequest('/api/admin/contacts', { authToken: freshToken }),
+              apiRequest('/api/content'),
+              apiRequest('/api/admin/tracking-views', { authToken: freshToken })
+            ]);
+          applyFirebaseStore({
+            shipments: freshShipments.shipments || [],
+            chats: Object.fromEntries(
+              (freshChats.chats || []).map((chat) => [chat.trackingId, chat])
+            ),
+            quotes: freshQuotes.quotes || [],
+            contacts: freshContacts.contacts || [],
+            content: freshContent
+          });
+          const freshLatest = (freshViews.trackingViews || [])[0];
+          if (freshLatest) {
+            window.dispatchEvent(new CustomEvent('ekd-tracking-view', {
+              detail: { ...freshLatest, notify: true },
+              cancelable: false
+            }));
+          }
+        } catch (error) {
+          console.warn('Admin D1 refresh unavailable.', error);
+        }
+      };
+
+      if (adminApiPollTimer) window.clearInterval(adminApiPollTimer);
+      adminApiPollTimer = window.setInterval(refreshAdminData, 10000);
+      window.addEventListener('focus', refreshAdminData);
     } catch (error) {
       console.warn('Firebase data sync unavailable; using local cache.', error);
     }
@@ -398,7 +440,8 @@
         }
       };
       await refresh();
-      apiPollTimer = window.setInterval(refresh, 30000);
+      if (apiPollTimer) window.clearInterval(apiPollTimer);
+      apiPollTimer = window.setInterval(refresh, 15000);
     } catch (error) {
       console.warn('Public Firebase content is unavailable; using local cache.', error);
     }

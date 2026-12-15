@@ -86,6 +86,10 @@
 
         store.quotes.push(quote);
         window.ekdStorage.setStore(store);
+        window.ekdStorage.apiRequest('/api/quotes', {
+          method: 'POST',
+          body: quote
+        }).catch((error) => console.warn('Quote could not be saved to D1.', error));
 
         const status = document.getElementById('quoteStatus');
         status.textContent = 'Quote request received. Our team will contact you soon.';
@@ -111,6 +115,10 @@
 
         store.contacts.push(message);
         window.ekdStorage.setStore(store);
+        window.ekdStorage.apiRequest('/api/contacts', {
+          method: 'POST',
+          body: message
+        }).catch((error) => console.warn('Contact could not be saved to D1.', error));
 
         const status = document.getElementById('status');
         status.textContent = 'Message sent successfully. We will respond shortly.';

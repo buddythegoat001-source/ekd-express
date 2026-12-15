@@ -1,0 +1,2 @@
+/api/*  https://ekd-api.buddythegoat001.workers.dev/api/:splat  200
+/*      /index.html                                             200
